@@ -1021,6 +1021,7 @@ function projectJSON(){
   return JSON.stringify({v:1,state:S,images:imgs,creator:$('creator').value.trim()});
 }
 async function upload(file,name,kind,publicId,tags){
+  if(!CLOUD||!PRESET)throw new Error('아직 설정이 안 된 사이트예요. 관리자는 설정하기.bat으로 값을 넣고 다시 배포해 주세요.');
   const fd=new FormData();fd.append('file',file,name);fd.append('upload_preset',PRESET);fd.append('public_id',publicId);if(tags)fd.append('tags',tags);
   const r=await fetch('https://api.cloudinary.com/v1_1/'+CLOUD+'/'+kind+'/upload',{method:'POST',body:fd});
   const j=await r.json().catch(()=>({}));

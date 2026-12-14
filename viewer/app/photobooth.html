@@ -713,10 +713,11 @@ const DEFAULTS={deviceId:'',res:'1920x1080',count:3,gap:1.5,mirror:true,frame:'#
 const PREFIX='photobooth'; // Cloudinary에 올라가는 경로 앞부분 (viewer/index.html과 같아야 함)
 let cfg=Object.assign({},DEFAULTS);
 try{Object.assign(cfg,JSON.parse(localStorage.getItem('pb_cfg')||'{}'))}catch(e){}
-// 내 값은 config.js에서 읽어요 (설정하기.bat으로 한 번에 넣기). 설정 화면에서 이미 넣은 값이 있으면 그게 먼저예요.
+// 내 값은 config.js에서 읽어요 (설정하기.bat으로 한 번에 넣기).
 const PB_CONF=window.PICBOX||{};
 const SETUP={cldCloud:PB_CONF.cloud||'',cldPreset:PB_CONF.preset||'',viewerUrl:PB_CONF.site?PB_CONF.site.replace(/\/*$/,'/'):'',mailUrl:PB_CONF.mailUrl||'',mailToken:PB_CONF.mailToken||''};
-for(const k in SETUP)if(!cfg[k]&&SETUP[k])cfg[k]=SETUP[k];
+// config.js 값이 바뀌면 따라가요. 설정 화면에서 직접 다른 값으로 바꾼 칸만 그대로 둬요
+{const seen=cfg.confSeen||{};for(const k in SETUP)if(SETUP[k]&&(!cfg[k]||cfg[k]===seen[k]))cfg[k]=SETUP[k];cfg.confSeen=Object.assign({},SETUP)}
 const isLite=()=>cfg.lite==='on'||(cfg.lite==='auto'&&(navigator.hardwareConcurrency||8)<=4);
 const saveCfg=()=>{try{localStorage.setItem('pb_cfg',JSON.stringify(cfg))}catch(e){}};
 const FRAMES=['#ffffff','#111111','#ffd1dc','#cfe8ff','#fff3b0','#d9f2d0'];

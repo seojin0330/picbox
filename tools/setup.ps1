@@ -113,16 +113,4 @@ $ok.Add_Click({
   $form.Close()
 })
 
-if ($env:PICBOX_SETUP_TEST) {
-  # 자동 테스트용: 값을 넣고 저장 버튼을 누른 뒤 창을 닫아요
-  $t = $env:PICBOX_SETUP_TEST | ConvertFrom-Json
-  $form.Add_Shown({
-    $tCloud.Text = $t.cloud; $tPreset.Text = $t.preset; $tSite.Text = $t.site; $tPin.Text = $t.adminPin; $tMail.Text = $t.mailUrl; $tToken.Text = $t.mailToken
-    $timer = New-Object System.Windows.Forms.Timer; $timer.Interval = 300
-    $timer.Add_Tick({ $timer.Stop(); [System.Windows.Forms.SendKeys]::SendWait('{ENTER}') }); $timer.Start()
-    if ($env:PICBOX_SETUP_SHOT) { $form.Refresh(); $bmp = New-Object System.Drawing.Bitmap($form.Width, $form.Height); $form.DrawToBitmap($bmp, (New-Object System.Drawing.Rectangle(0, 0, $form.Width, $form.Height))); $bmp.Save($env:PICBOX_SETUP_SHOT) }
-    $close = New-Object System.Windows.Forms.Timer; $close.Interval = 5000; $close.Add_Tick({ $close.Stop(); $form.Close() }); $close.Start()
-    $ok.PerformClick()
-  })
-}
 [void]$form.ShowDialog()

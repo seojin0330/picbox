@@ -5,8 +5,15 @@ rem   If there is no internet, it runs the copy it already has.
 rem - Exit kiosk: Alt+F4
 setlocal
 set "APP=%~dp0app"
-rem >>> YOUR VALUE: filled in by the setup window (setup.bat), or edit it yourself: your site + /app
+rem >>> YOUR VALUE: filled in by the picbox setup window, or edit it yourself: your site + /app
 set "SITE=https://YOUR-SITE.vercel.app/app"
+if not "%SITE:YOUR-SITE=%"=="%SITE%" (
+  echo The site address is not set yet.
+  echo On your computer: run the setup .bat file in the picbox folder and deploy the site again.
+  echo Then download this file again from your site: /app/start_photobooth.bat
+  pause
+  exit /b 1
+)
 if not exist "%APP%\lib" mkdir "%APP%\lib"
 
 echo Checking for updates...

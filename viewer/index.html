@@ -96,7 +96,9 @@ $('share').addEventListener('click',async()=>{
   catch(e){prompt('이 링크를 복사해 주세요',url)}
 });
 const m=location.hash.slice(1).match(/^([a-z0-9]{6,24})\.(\d{1,2})(v?)$/);
-if(!m){
+if(!CLOUD){
+  $('wFinal').textContent='아직 설정이 안 된 사이트예요. 관리자는 설정하기.bat으로 값을 넣고 다시 배포해 주세요.';
+}else if(!m){
   $('wFinal').textContent='QR 주소를 읽지 못했어요. 포토부스 화면이나 인쇄된 사진의 QR을 다시 찍어 주세요.';
 }else{
   const sid=m[1],n=+m[2],hasVideo=m[3]==='v';
