@@ -1,0 +1,37 @@
+/* 포토부스 디자인 토큰 — 손님용 페이지·프레임 만들기·프레임 관리가 같이 씀
+   포토부스 프로그램(app/photobooth.html)은 인터넷 없이도 돌아가야 해서 같은 값을 안에 따로 적어 둠 (바꾸면 둘 다 바꾸기)
+
+   1) 기본 값  →  2) 역할  →  3) 부품
+   어두운 부스 안에 흰 인화지가 놓인 느낌. 분홍은 '누르면 되는 것'에만, 빨간 마커는 손글씨 메모에만 씀 */
+:root{
+  /* 1) 기본 값 */
+  --c-night:#121214; --c-night-2:#1f1f23; --c-night-3:#2a2a30;
+  --c-paper:#F6F7F3; --c-ink:#10163F; --c-ink-2:#4A5280; --c-haze:#a0a0a8;
+  --c-pink:#ff4d6d; --c-marker:#E5322D; --c-cloud:#f4f5f8; --c-line-dark:#ffffff2a; --c-line-light:#dfe2ea;
+  --f-display:"Do Hyeon","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --f-text:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+  --f-hand:"Nanum Pen Script",cursive;
+  --r-1:10px; --r-2:14px; --r-3:18px; --r-4:22px; --r-pill:999px;
+  --sp-1:6px; --sp-2:10px; --sp-3:16px; --sp-4:24px; --sp-5:40px;
+
+  /* 2) 역할 */
+  --bg:var(--c-night); --surface:var(--c-night-2); --surface-2:var(--c-night-3); --edge:var(--c-line-dark);
+  --text:var(--c-paper); --text-muted:var(--c-haze);
+  --paper:var(--c-paper); --ink:var(--c-ink); --ink-soft:var(--c-ink-2);
+  --action:var(--c-pink); --action-text:#fff; --memo:var(--c-marker);
+  --sheet:var(--c-cloud); --sheet-edge:var(--c-line-light);
+  --shadow-print:0 14px 30px rgba(0,0,0,.55);
+  --focus:0 0 0 3px #ff8fa3;
+
+  /* 3) 부품 */
+  --btn-radius:var(--r-2); --btn-font:700 16px/1.2 var(--f-text); --btn-pad:14px 18px;
+  --tile-radius:var(--r-3); --modal-radius:var(--r-4);
+}
+/* 버튼 세 가지: 누르면 되는 것(분홍) / 보조(어두운 판) / 인화지(흰색) */
+.t-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:var(--btn-font);padding:var(--btn-pad);border-radius:var(--btn-radius);border:2px solid transparent;cursor:pointer;text-decoration:none;transition:transform .08s}
+.t-btn:active{transform:translateY(1px)}
+.t-btn:focus-visible{outline:none;box-shadow:var(--focus)}
+.t-btn.action{background:var(--action);border-color:var(--action);color:var(--action-text)}
+.t-btn.quiet{background:var(--surface);border-color:var(--edge);color:var(--text)}
+.t-btn.paper{background:var(--paper);border-color:var(--paper);color:var(--ink)}
+@media (prefers-reduced-motion:reduce){.t-btn{transition:none}}

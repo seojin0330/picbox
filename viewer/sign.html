@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>사진 받는 법</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Nanum+Pen+Script&family=Gowun+Dodum&display=swap">
+<style>
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9e9ec}
+body{word-break:keep-all;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;color:#17171b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:210mm;height:297mm;margin:0 auto;background:#fff;padding:20mm 18mm 16mm;display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media screen{.sheet{margin:16px auto;box-shadow:0 6px 24px #0002}}
+@media print{html,body{background:#fff}}
+h1{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:30mm;line-height:1;margin:0;letter-spacing:-.5mm;position:relative;display:inline-block}
+/* 빨간 마커로 그은 밑줄 */
+h1::after{content:"";position:absolute;left:-2mm;right:-4mm;bottom:-3mm;height:7mm;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C 25 3, 55 10, 98 4' fill='none' stroke='%23E5322D' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+.sub{font-size:6mm;margin:9mm 0 0;color:#55555e}
+.way{margin-top:12mm;border:1.2mm solid #17171b;border-radius:6mm;padding:9mm 10mm 9mm;position:relative}
+.way+.way{margin-top:9mm;border-color:#c9c9cf}
+.way h2{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:14mm;margin:0;line-height:1.1}
+.way p{font-size:6.2mm;line-height:1.55;margin:4mm 0 0}
+.tag{position:absolute;top:-7mm;right:9mm;background:#E5322D;color:#fff;font-family:"Nanum Pen Script",cursive;font-size:10mm;line-height:1;padding:2mm 5mm 2.6mm;border-radius:3mm;transform:rotate(3deg)}
+.phone{display:flex;gap:8mm;align-items:center;margin-top:6mm}
+.phone svg{flex:none;width:34mm;height:34mm}
+.phone p{margin:0}
+.way .memo{font-family:"Nanum Pen Script",cursive;color:#E5322D;font-size:13mm;line-height:1.1;margin:6mm 0 0;transform:rotate(-1.2deg);transform-origin:left}
+.foot{margin-top:auto;font-size:5.4mm;color:#55555e;line-height:1.5;border-top:.4mm dashed #c9c9cf;padding-top:6mm}
+</style>
+</head>
+<body>
+<div class="sheet">
+  <h1>사진 받는 법</h1>
+  <p class="sub">다 찍고 나면 화면에서 받는 방법을 고를 수 있어요.</p>
+
+  <section class="way">
+    <span class="tag">제일 빨라요</span>
+    <h2>QR로 받기</h2>
+    <div class="phone">
+      <svg viewBox="0 0 60 60" aria-hidden="true">
+        <rect x="14" y="3" width="32" height="54" rx="6" fill="none" stroke="#17171b" stroke-width="3"/>
+        <rect x="21" y="16" width="18" height="18" fill="none" stroke="#E5322D" stroke-width="2.5"/>
+        <rect x="24" y="19" width="5" height="5" fill="#E5322D"/><rect x="31" y="26" width="5" height="5" fill="#E5322D"/><rect x="24" y="27" width="4" height="4" fill="#E5322D"/>
+        <line x1="25" y1="49" x2="35" y2="49" stroke="#17171b" stroke-width="3" stroke-linecap="round"/>
+      </svg>
+      <p>화면에 나온 QR을 휴대폰 카메라로 찍으면 완성 사진, 움직이는 사진, 원본 사진을 바로 받을 수 있어요.</p>
+    </div>
+  </section>
+
+  <section class="way">
+    <h2>이메일로 받기</h2>
+    <p>이메일 주소를 입력하면 사진 링크를 보내 드려요. 주소는 링크를 보내는 데만 쓰고 저장하지 않아요.</p>
+    <p class="memo">메일이 안 보이면 스팸함을 확인해 주세요!</p>
+  </section>
+
+  <p class="foot">사진은 행사가 끝나면 지워질 수 있어요. 받은 뒤에 휴대폰에 저장해 두세요.</p>
+</div>
+</body>
+</html>
