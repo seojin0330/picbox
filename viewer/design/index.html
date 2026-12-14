@@ -405,11 +405,13 @@ main{background:#22392f}
 
 <script src="../app/lib/qrcode.min.js"></script>
 <script src="art.js"></script>
+<script src="../app/config.js"></script>
 <script>
 'use strict';
-// ▼ 내 값 넣기 (README의 "설정하기" 참고): 포토부스와 같은 값이어야 해요
-const CLOUD='YOUR_CLOUD_NAME',PRESET='YOUR_UPLOAD_PRESET',PREFIX='photobooth';
-const SITE='https://YOUR-SITE.vercel.app'; // 이 사이트(viewer 폴더)를 올린 주소, 끝에 / 없이
+// 내 값은 ../app/config.js에서 읽어요 (설정하기.bat으로 한 번에 넣기)
+const PB_CONF=window.PICBOX||{};
+const CLOUD=PB_CONF.cloud||'',PRESET=PB_CONF.preset||'',PREFIX='photobooth';
+const SITE=(PB_CONF.site||location.origin).replace(/\/+$/,''); // 이 사이트 주소, 끝에 / 없이
 // 코드 첫 글자로 레이아웃을 알려줘요 (포토부스와 같음)
 const LETTER={strip:'S',strip3:'T',grid:'G',six:'X',duo:'D',single:'L',polaroid:'P'};
 const CODE_CHARS='ABCDEFGHJKMNPQRSTUVWXYZ23456789';

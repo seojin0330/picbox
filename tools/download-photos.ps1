@@ -10,7 +10,7 @@
 # 실행: PowerShell에서
 #   powershell -ExecutionPolicy Bypass -File tools\download-photos.ps1
 param(
-  [string]$Cloud = 'YOUR_CLOUD_NAME',  # ▼ 내 값 넣기: Cloudinary 클라우드 이름
+  [string]$Cloud = '',  # 비워 두면 viewer\app\config.js에서 읽어요 (설정하기.bat)
   [string]$Prefix = 'photobooth/',
   [string]$Dest = (Join-Path ([Environment]::GetFolderPath('MyDocuments')) '포토부스_사진백업')
 )
@@ -20,6 +20,11 @@ $ProgressPreference = 'SilentlyContinue'
 
 Write-Host ''
 Write-Host '포토부스 사진 내려받기' -ForegroundColor Cyan
+if (-not $Cloud) {
+  $conf = Join-Path $PSScriptRoot '..\viewer\app\config.js'
+  if (Test-Path $conf) { $m = [regex]::Match((Get-Content $conf -Raw -Encoding UTF8), '\{.*\}'); if ($m.Success) { $Cloud = ($m.Value | ConvertFrom-Json).cloud } }
+}
+if (-not $Cloud) { Write-Host '클라우드 이름이 없어요. 먼저 설정하기.bat에서 넣어 주세요.' -ForegroundColor Red; exit 1 }
 Write-Host ("클라우드: $Cloud   폴더: $Prefix")
 Write-Host ("저장할 곳: $Dest")
 Write-Host ''

@@ -57,12 +57,13 @@ input{font:inherit;background:#2a2a30;color:var(--paper);border:1px solid #3a3a4
   <div class="grid" id="grid"></div>
 </main>
 
+<script src="../app/config.js"></script>
 <script>
 'use strict';
-// ▼ 내 값 넣기 (README의 "설정하기" 참고): 포토부스와 같은 값이어야 해요
-const CLOUD='YOUR_CLOUD_NAME',PRESET='YOUR_UPLOAD_PRESET',PREFIX='photobooth';
-// 관리 페이지 비밀번호 (바꾸려면 이 숫자를 고쳐서 다시 배포하세요)
-const ADMIN_PIN='0000';
+// 내 값은 ../app/config.js에서 읽어요 (설정하기.bat으로 한 번에 넣기)
+const PB_CONF=window.PICBOX||{};
+const CLOUD=PB_CONF.cloud||'',PRESET=PB_CONF.preset||'',PREFIX='photobooth';
+const ADMIN_PIN=String(PB_CONF.adminPin||'0000'); // 관리 페이지 비밀번호
 const BASE='https://res.cloudinary.com/'+CLOUD;
 const $=id=>document.getElementById(id);
 let frames=[],hidden=new Set(),saved=new Set();

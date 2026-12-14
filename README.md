@@ -80,6 +80,8 @@ viewer/                 웹에 올리는 폴더
   design/               프레임 만들기 사이트
   admin/                프레임 관리 페이지
   sign.html             부스 옆에 붙이는 A4 안내판
+  app/config.js         내 값이 저장되는 곳 (설정하기.bat이 채워 줘요)
+설정하기.bat            내 값을 창 하나에서 한 번에 넣기
 start_photobooth.bat    태블릿에서 포토부스를 켜는 파일
 apps-script/Code.gs     (선택) 이메일 발송용 Google Apps Script
 tools/                  행사 뒤 사진 전부 내려받기, 프레임 그림 코드 맞추기
@@ -88,7 +90,7 @@ docs/screenshots/       이 문서의 화면 사진
 
 ## 설정하기
 
-코드에서 `▼ 내 값 넣기` (배치 파일은 `YOUR VALUE`)라고 적힌 곳에 내 값을 넣으면 돼요.
+내 값은 **`설정하기.bat`** 창 하나에서 한 번에 넣어요. 코드를 열어 고칠 필요가 없어요.
 
 ### 1. Cloudinary
 
@@ -100,15 +102,21 @@ docs/screenshots/       이 문서의 화면 사진
 
 ### 2. 내 값 넣기
 
-| 파일 | 넣을 값 |
-|---|---|
-| `viewer/index.html` | `CLOUD` |
-| `viewer/design/index.html` | `CLOUD`, `PRESET`, `SITE` (이 사이트 주소) |
-| `viewer/admin/index.html` | `CLOUD`, `PRESET`, `ADMIN_PIN` (관리 페이지 비밀번호) |
-| `viewer/app/photobooth.html` | `SETUP` 안의 값들. 비워 두고 포토부스 설정 화면에서 넣어도 돼요 |
-| `start_photobooth.bat`, `viewer/app/start_photobooth.bat` | `SITE` (사이트 주소 + `/app`) |
-| `tools/download-photos.ps1` | `Cloud` |
-| `apps-script/Code.gs` | `SECRET`, `VIEWER` (이메일을 쓸 때만) |
+`설정하기.bat`을 더블클릭하면 이런 창이 떠요.
+
+<img src="docs/screenshots/08-setup.png" alt="설정하기 창" width="460">
+
+**저장**을 누르면 필요한 파일에 한 번에 들어가요.
+- `viewer/app/config.js`: 포토부스, 손님용 페이지, 프레임 만들기, 프레임 관리가 모두 이 파일을 읽어요.
+- `start_photobooth.bat`: 태블릿이 프로그램을 받아 올 사이트 주소
+- `apps-script/Code.gs`: 이메일 비밀키와 손님용 페이지 주소
+- `tools/download-photos.ps1`은 `config.js`의 클라우드 이름을 읽어요.
+
+넣은 값은 이 컴퓨터의 `config.js`에 남아서, 다음에 창을 열면 그대로 보여요. 고칠 때는 창을 다시 열어 바꾸고 저장하면 돼요.
+
+> 손님 페이지와 태블릿은 웹에서 `config.js`를 받아 가요. 그래서 저장한 다음 **웹에 다시 올려야** 적용돼요.
+>
+> 태블릿 포토부스 설정 화면에서 직접 넣은 값이 있으면 그 값이 먼저예요.
 
 ### 3. 웹에 올리기
 
@@ -120,10 +128,10 @@ docs/screenshots/       이 문서의 화면 사진
 
 ### 4. (선택) 이메일로 받기
 
-1. script.google.com에서 새 프로젝트를 만들고 `apps-script/Code.gs`를 붙여넣어요.
-2. `SECRET`을 아무도 모르는 긴 글자로 바꿔요.
+1. `설정하기.bat`에서 이메일 비밀키 옆 **새로 만들기**를 누르고 저장해요. `Code.gs`에 비밀키가 들어가요.
+2. script.google.com에서 새 프로젝트를 만들고 `apps-script/Code.gs`를 붙여넣어요.
 3. **배포 → 새 배포 → 웹 앱**을 고르고, 실행은 **나**, 접근 권한은 **모든 사용자**로 해요.
-4. 나온 주소(…/exec)와 `SECRET`을 포토부스 설정의 이메일 칸에 넣어요.
+4. 나온 주소(…/exec)를 `설정하기.bat`의 Apps Script 주소 칸에 넣고 저장해요.
 
 알아 둘 점:
 - 일반 Gmail은 하루 100통 정도, Google Workspace 계정은 1,500통 정도까지 보낼 수 있어요.

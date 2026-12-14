@@ -5,12 +5,13 @@ rem   If there is no internet, it runs the copy it already has.
 rem - Exit kiosk: Alt+F4
 setlocal
 set "APP=%~dp0app"
-rem >>> YOUR VALUE: the site where you deployed the viewer folder, plus /app (see README)
+rem >>> YOUR VALUE: filled in by the setup window (setup.bat), or edit it yourself: your site + /app
 set "SITE=https://YOUR-SITE.vercel.app/app"
 if not exist "%APP%\lib" mkdir "%APP%\lib"
 
 echo Checking for updates...
 call :fetch "%SITE%/photobooth.html" "%APP%\photobooth.html" "</html>"
+call :fetch "%SITE%/config.js" "%APP%\config.js" "PICBOX"
 call :fetch "%SITE%/lib/qrcode.min.js" "%APP%\lib\qrcode.min.js" "qrcode"
 call :fetch "%SITE%/lib/jsQR.js" "%APP%\lib\jsQR.js" "jsQR"
 call :fetch "%SITE%/lib/mp4-muxer.min.js" "%APP%\lib\mp4-muxer.min.js" "Mp4Muxer"

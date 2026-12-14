@@ -77,10 +77,11 @@ h2{font-family:var(--ui);font-weight:400;font-size:22px;margin:0 0 12px}
 
   <p class="howto"><b>아이폰</b>은 사진을 길게 눌러 ‘사진 앱에 저장’을 고르세요.<br><b>안드로이드</b>는 저장 버튼을 누르거나, 사진을 길게 눌러 ‘이미지 다운로드’를 고르세요.</p>
 </main>
+<script src="app/config.js"></script>
 <script>
 'use strict';
-// ▼ 내 값 넣기 (README의 "설정하기" 참고): 포토부스와 같은 값이어야 해요
-const CLOUD='YOUR_CLOUD_NAME',PREFIX='photobooth';
+// 내 값은 app/config.js에서 읽어요 (설정하기.bat으로 한 번에 넣기)
+const CLOUD=(window.PICBOX||{}).cloud||'',PREFIX='photobooth';
 
 const $=id=>document.getElementById(id);
 
