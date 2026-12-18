@@ -1947,6 +1947,7 @@ let dirAsked=false;
 addEventListener('pointerdown',()=>{if(dirHandle&&!dirAsked){dirAsked=true;ensureDirPermission()}},true);
 // 윈도우 프로그램에서는 폴더를 한 번 고르면 다시 켜도 그대로예요
 const NATIVE=window.pbNative||null;
+var prnCount=1; // 프로그램에서 고른 프린터 수 (1~2). 2대면 비어 있는 쪽으로 번갈아 인쇄
 async function nativeDirLabel(){if(!NATIVE)return;try{const f=await NATIVE.folderInfo();$('dirName').textContent=f.missing?f.chosen+' 를 찾지 못해서 문서\\포토부스이미지에 저장 중이에요 (USB를 확인해 주세요)':f.isDefault?'문서\\포토부스이미지 (묻지 않고 바로 저장)':f.folder+' 에 저장해요'}catch(e){}}
 $('pickDir').onclick=async()=>{
   if(NATIVE){await NATIVE.pickFolder();nativeDirLabel();return}
@@ -2140,11 +2141,13 @@ function printResult(){
   printBlobURL(resultURL,L.page,copies);
 }
 // ---------- 용지·잉크 남은 장수 (인쇄할 때마다 줄고, 채우면 설정에서 버튼으로 다시 채움) ----------
-function supplyLoad(){let o;try{o=JSON.parse(localStorage.getItem('pb_supply')||'null')}catch(e){o=null}
+// 프린터가 2대면 2번 프린터는 따로 세요 (pb_supply2)
+const supKey=k=>k?'pb_supply'+(k+1):'pb_supply',prnTag=k=>prnCount>1?(k+1)+'번 프린터 ':'';
+function supplyLoad(k=0){let o;try{o=JSON.parse(localStorage.getItem(supKey(k))||'null')}catch(e){o=null}
   if(!o||typeof o.paper!=='number')o={paper:cfg.paperCap,ink:cfg.inkCap};return o}
-function supplySave(o){try{localStorage.setItem('pb_supply',JSON.stringify(o))}catch(e){}}
-function supplyUse(n){
-  const o=supplyLoad(),p0=o.paper,i0=o.ink;o.paper=Math.max(0,o.paper-n);o.ink=Math.max(0,o.ink-n);supplySave(o);
+function supplySave(o,k=0){try{localStorage.setItem(supKey(k),JSON.stringify(o))}catch(e){}}
+function supplyUse(n,k=0){
+  const o=supplyLoad(k),p0=o.paper,i0=o.ink;o.paper=Math.max(0,o.paper-n);o.ink=Math.max(0,o.ink-n);supplySave(o,k);
   // 넘어가는 순간에만 한 번 알림 (용지 3장, 잉크 5장 이하 / 다 씀)
   const msgs=[];
   if(p0>0&&o.paper===0)msgs.push('용지를 다 썼어요. 용지 칸을 채워 주세요');
@@ -2152,32 +2155,62 @@ function supplyUse(n){
   if(i0>0&&o.ink===0)msgs.push('잉크를 다 썼어요. 새 카세트로 갈아 주세요');
   else if(i0>5&&o.ink<=5)msgs.push('잉크가 '+o.ink+'장 남았어요');
   if(p0<n)msgs.unshift('용지가 모자라요. 용지를 채우면 나머지가 이어서 인쇄돼요');
-  if(msgs.length)setTimeout(()=>toast(msgs.join(' · ')),2700);
+  if(msgs.length)setTimeout(()=>toast(prnTag(k)+msgs.join(' · ')),2700);
   syncOps();syncSupplyUI();
 }
-function supplyFill(which){const o=supplyLoad();if(which==='paper')o.paper=cfg.paperCap;else o.ink=cfg.inkCap;supplySave(o);syncOps();syncSupplyUI();toast(which==='paper'?'용지를 '+cfg.paperCap+'장으로 채웠어요':'잉크를 '+cfg.inkCap+'장으로 채웠어요')}
-function syncSupplyUI(){const o=supplyLoad();if($('supPaper'))$('supPaper').textContent=o.paper+'장 / '+cfg.paperCap+'장';if($('supInk'))$('supInk').textContent=o.ink+'장 / '+cfg.inkCap+'장'}
+function supplyFill(which,k=0){const o=supplyLoad(k);if(which==='paper')o.paper=cfg.paperCap;else o.ink=cfg.inkCap;supplySave(o,k);syncOps();syncSupplyUI();toast(prnTag(k)+(which==='paper'?'용지를 '+cfg.paperCap+'장으로 채웠어요':'잉크를 '+cfg.inkCap+'장으로 채웠어요'))}
+function syncSupplyUI(){
+  const two=prnCount>1,a=supplyLoad(0),b=two?supplyLoad(1):null;
+  if($('supPaper'))$('supPaper').textContent=(two?'1번 '+a.paper+'장 · 2번 '+b.paper+'장':a.paper+'장')+' / '+cfg.paperCap+'장';
+  if($('supInk'))$('supInk').textContent=(two?'1번 '+a.ink+'장 · 2번 '+b.ink+'장':a.ink+'장')+' / '+cfg.inkCap+'장';
+  // 2대일 때만 "2번" 채우기 버튼이 보여요
+  for(const [id,base] of [['supPaperFill','용지 채웠어요'],['supInkFill','잉크 갈았어요']]){
+    const b1=$(id);if(!b1)continue;let b2=$(id+'2');
+    if(!b2){b2=b1.cloneNode(false);b2.id=id+'2';b1.after(b2);b2.onclick=()=>{if(id==='supPaperFill')cfg.paperCap=Math.min(100,Math.max(1,+$('sPaperCap').value||cfg.paperCap));else cfg.inkCap=Math.min(200,Math.max(1,+$('sInkCap').value||cfg.inkCap));supplyFill(id==='supPaperFill'?'paper':'ink',1)}}
+    b1.textContent=two?'1번 '+base:base;b2.textContent='2번 '+base;b2.hidden=!two;
+  }
+}
 $('supPaperFill').onclick=()=>{cfg.paperCap=Math.min(100,Math.max(1,+$('sPaperCap').value||cfg.paperCap));supplyFill('paper')};
 // 프린터 바꾸기: 사진 폴더에 신호 파일을 저장하면, 켤 때 같이 실행된 도우미(setup-chrome.ps1 -Watch)가 고르기 창을 띄우고 포토부스를 다시 켜요
-async function nativePrnLabel(){if(!NATIVE)return;try{const n=await NATIVE.printerName();$('prnHint').textContent=n?'지금 프린터: '+n:'아직 안 골랐어요. 프린터 바꾸기를 눌러 골라 주세요'}catch(e){}}
+async function nativePrnLabel(){if(!NATIVE)return;try{
+  const ps=NATIVE.printers?await NATIVE.printers():[await NATIVE.printerName()].filter(Boolean);
+  prnCount=Math.max(1,Math.min(2,ps.length));
+  $('prnHint').textContent=!ps.length?'아직 안 골랐어요. 프린터 바꾸기를 눌러 골라 주세요':ps.length>1?'1번: '+ps[0]+' · 2번: '+ps[1]+' (번갈아 인쇄해요)':'지금 프린터: '+ps[0]+' (2대까지 고를 수 있어요)';
+}catch(e){}syncSupplyUI();syncOps()}
 $('prnPick').onclick=async()=>{if(NATIVE){await NATIVE.pickPrinter();nativePrnLabel();return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['printer'],{type:'text/plain'}));a.download='pb-printer-change.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   $('prnHint').textContent='프린터 고르기 창을 여는 중이에요…';
   setTimeout(()=>{$('prnHint').textContent='창이 안 뜨면: Alt+F4로 끄고 start_photobooth.bat으로 다시 켜면 처음에 고를 수 있어요'},8000)};
 $('supInkFill').onclick=()=>{cfg.inkCap=Math.min(200,Math.max(1,+$('sInkCap').value||cfg.inkCap));supplyFill('ink')};
+// n장을 프린터별로 나눔: 먼저 비는 프린터로 한 장씩 (용지가 없는 프린터는 다른 쪽에 용지가 있으면 건너뜀)
+function planPrint(n){
+  const N=NATIVE?prnCount:1,now=Date.now(),free=[],paper=[],plan=new Array(N).fill(0);
+  for(let k=0;k<N;k++){free.push(Math.max(now,pqU[k]||0));paper.push(supplyLoad(k).paper)}
+  for(let i=0;i<n;i++){let best=-1;
+    for(let k=0;k<N;k++){if(N>1&&paper[k]<=0&&paper.some(p=>p>0))continue;if(best<0||free[k]<free[best])best=k}
+    plan[best]++;free[best]+=cfg.printSec*1000;paper[best]--}
+  return plan;
+}
+let printChain=Promise.resolve(); // 인쇄는 하나씩 차례로 (인쇄 영역을 같이 쓰니까)
+async function printJob(url,page,c,k){
+  const area=$('printArea');area.innerHTML='';
+  const imgs=Array.from({length:c},()=>{const im=new Image();im.src=url;area.appendChild(im);return im});
+  await Promise.all(imgs.map(im=>im.decode().catch(()=>{})));await sleep(100);
+  if(!NATIVE){window.print();return}
+  const r=await NATIVE.print(page,k);if(r&&!r.ok)toast(prnTag(k)+'인쇄하지 못했어요: '+r.error+' (설정 → 인쇄 → 프린터 바꾸기)');
+}
 function printBlobURL(url,page,n){
-  stat('prints',n);queuePrint(n);supplyUse(n);
+  const plan=planPrint(n);
+  stat('prints',n);queuePrint(plan);plan.forEach((c,k)=>{if(c)supplyUse(c,k)});
   $('printStyle').textContent=`@page{size:${page};margin:0}
 @media print{html,body{background:#fff!important;overflow:visible!important}body>*{display:none!important}
 #printArea{display:block!important;position:static!important}#printArea img{display:block;width:100vw;height:100vh;object-fit:contain;break-after:page}#printArea img:last-child{break-after:auto}}`;
-  const area=$('printArea');area.innerHTML='';
-  const imgs=Array.from({length:n},()=>{const im=new Image();im.src=url;area.appendChild(im);return im});
-  Promise.all(imgs.map(im=>im.decode().catch(()=>{}))).then(()=>setTimeout(()=>{if(NATIVE)NATIVE.print(page).then(r=>{if(r&&!r.ok)toast('인쇄하지 못했어요: '+r.error+' (설정 → 인쇄 → 프린터 바꾸기)')});else window.print()},100));
+  printChain=printChain.then(async()=>{for(let k=0;k<plan.length;k++)if(plan[k])await printJob(url,page,plan[k],k)}).catch(e=>console.warn('인쇄 실패',e));
 }
 
-let pqUntil=0,pqTimer=null;
-function queuePrint(n){
-  const now=Date.now(),ahead=Math.max(0,Math.ceil((pqUntil-now)/1000/cfg.printSec));
-  pqUntil=Math.max(now,pqUntil)+n*cfg.printSec*1000;
+let pqU=[0,0],pqTimer=null; // 프린터마다 인쇄가 끝날 것 같은 시각
+function queuePrint(plan){
+  const now=Date.now();let ahead=0;
+  plan.forEach((c,k)=>{if(!c)return;ahead=Math.max(ahead,Math.ceil(Math.max(0,(pqU[k]||0)-now)/1000/cfg.printSec));pqU[k]=Math.max(now,pqU[k]||0)+c*cfg.printSec*1000});
   toast('사진을 인쇄해요'+(ahead?' (앞에 '+ahead+'장 있어요)':''));
   syncPq();clearInterval(pqTimer);pqTimer=setInterval(syncPq,1000);
 }
@@ -2195,9 +2228,9 @@ function syncOps(){
   ];
   if(up)items.push(['warn','올리는 중 '+up]);
   if(opsQ)items.push([net?'warn':'bad','못 올린 파일 '+opsQ]);
-  {const sp=supplyLoad();
-    if(sp.paper===0)items.push(['bad','용지 없음']);else if(sp.paper<=3)items.push(['warn','용지 '+sp.paper+'장']);else items.push(['','용지 '+sp.paper+'장']);
-    if(sp.ink===0)items.push(['bad','잉크 없음']);else if(sp.ink<=5)items.push(['warn','잉크 '+sp.ink+'장']);else items.push(['','잉크 '+sp.ink+'장'])}
+  for(let k=0;k<prnCount;k++){const sp=supplyLoad(k),t=prnCount>1?(k+1)+'번 ':'';
+    if(sp.paper===0)items.push(['bad',t+'용지 없음']);else if(sp.paper<=3)items.push(['warn',t+'용지 '+sp.paper+'장']);else items.push(['',t+'용지 '+sp.paper+'장']);
+    if(sp.ink===0)items.push(['bad',t+'잉크 없음']);else if(sp.ink<=5)items.push(['warn',t+'잉크 '+sp.ink+'장']);else items.push(['',t+'잉크 '+sp.ink+'장'])}
   const mode=cfg.opsMode||'problem',bad=items.some(([c])=>c==='bad');
   const show=mode==='off'?[]:mode==='always'?items:items.filter(([c])=>c);
   el.innerHTML=show.map(([c,t])=>'<span class="'+c+'"><i></i>'+t+'</span>').join('');
@@ -2207,9 +2240,9 @@ function syncOps(){
 addEventListener('online',syncOps);addEventListener('offline',syncOps);
 setInterval(syncOps,2000);setInterval(refreshOpsQueue,10000);
 function syncPq(){
-  const left=pqUntil-Date.now(),el=$('pq');
+  const now=Date.now(),lefts=pqU.map(u=>Math.max(0,(u||0)-now)),left=Math.max(...lefts),el=$('pq');
   if(left<=0){el.classList.remove('on');clearInterval(pqTimer);return}
-  const sheets=Math.ceil(left/1000/cfg.printSec),sec=Math.ceil(left/1000),m=Math.floor(sec/60),ss=sec%60;
+  const sheets=lefts.reduce((a,l)=>a+Math.ceil(l/1000/cfg.printSec),0),sec=Math.ceil(left/1000),m=Math.floor(sec/60),ss=sec%60;
   el.innerHTML='🖨️ 인쇄 중 · <b>'+sheets+'장</b> 남음 · 약 '+(m?m+'분 ':'')+ss+'초';el.classList.add('on');
 }
 

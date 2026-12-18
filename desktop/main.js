@@ -1,0 +1,199 @@
+// 포토부스 윈도우 프로그램
+// - 켤 때마다 사이트에서 최신 포토부스(photobooth.html, 라이브러리, config.js)를 받아 와서, 항상 이 컴퓨터에 받아 둔 복사본으로 켜요.
+//   (늘 같은 곳에서 켜야 설정·통계·못 올린 사진 목록이 섞이지 않아요. 인터넷이 없으면 전에 받은 걸로 켜요)
+// - 인쇄 창 없이 고른 프린터로 바로 인쇄, 프린터 고르기 창, 아무 폴더(USB 포함)에 바로 저장
+// - 전체 화면(키오스크), 화면 꺼짐 막기. 끄기: Alt+F4 또는 설정의 "끝내기"
+//
+// 실행 옵션: --windowed (창 모드, 시험용)  --demo (그림 카메라, 업로드 안 함)
+const { app, BrowserWindow, ipcMain, dialog, powerSaveBlocker, session } = require('electron');
+const fs = require('fs'), path = require('path');
+
+const ARGS = process.argv.slice(1);
+const WINDOWED = ARGS.includes('--windowed'), DEMO = ARGS.includes('--demo');
+const FILES = [ // [파일, 제대로 받았는지 확인할 글자]
+  ['photobooth.html', '</html>'], ['lib/qrcode.min.js', 'qrcode'], ['lib/jsQR.js', 'jsQR'],
+  ['lib/mp4-muxer.min.js', 'Mp4Muxer'], ['config.js', 'PICBOX']
+];
+const DEFAULT_FOLDER_NAME = '포토부스이미지';
+
+app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+// 시험할 때만: 설정·받은 파일을 다른 폴더에 둬서 진짜 설정을 건드리지 않게
+if (process.env.PB_TEST_USERDATA) app.setPath('userData', process.env.PB_TEST_USERDATA);
+if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+let win = null;
+const userDir = () => app.getPath('userData');
+const appDir = () => path.join(userDir(), 'app');
+const bundledDir = () => path.join(__dirname, 'bundled');
+
+// ---------- 이 컴퓨터에 남는 설정 (사이트 주소, 프린터, 저장 폴더) ----------
+const settingsFile = () => path.join(userDir(), 'desktop-settings.json');
+function loadSettings() { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch (e) { return {}; } }
+function saveSettings(s) { fs.mkdirSync(userDir(), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2)); }
+let settings = {};
+
+const defaultFolder = () => path.join(app.getPath('documents'), DEFAULT_FOLDER_NAME);
+function currentFolder() {
+  const f = settings.folder;
+  if (f && fs.existsSync(f)) return { folder: f, fallback: false };
+  const d = defaultFolder(); fs.mkdirSync(d, { recursive: true });
+  return { folder: d, fallback: !!f }; // fallback: 고른 폴더(USB)가 없어서 기본 폴더로
+}
+
+// ---------- 최신 포토부스 받아 오기 ----------
+function siteFromConfig(dir) {
+  try { const m = fs.readFileSync(path.join(dir, 'config.js'), 'utf8').match(/\{.*\}/); return m ? (JSON.parse(m[0]).site || '') : ''; } catch (e) { return ''; }
+}
+function copyBundledIfEmpty() {
+  if (fs.existsSync(path.join(appDir(), 'photobooth.html'))) return;
+  for (const [f] of FILES) {
+    const from = path.join(bundledDir(), f);
+    if (!fs.existsSync(from)) continue;
+    fs.mkdirSync(path.dirname(path.join(appDir(), f)), { recursive: true });
+    fs.copyFileSync(from, path.join(appDir(), f));
+  }
+}
+async function fetchLatest(site) {
+  if (!site) return 'no-site';
+  const base = site.replace(/\/+$/, '') + '/app/';
+  let ok = 0;
+  await Promise.all(FILES.map(async ([f, mark]) => {
+    try {
+      const r = await fetch(base + f, { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+      if (!r.ok) return;
+      const text = await r.text();
+      if (!text.includes(mark)) return; // 덜 받았거나 엉뚱한 페이지면 전에 받은 걸 그대로 씀
+      const to = path.join(appDir(), f);
+      fs.mkdirSync(path.dirname(to), { recursive: true });
+      fs.writeFileSync(to + '.new', text); fs.renameSync(to + '.new', to); ok++;
+    } catch (e) { /* 인터넷 없음: 전에 받은 걸 씀 */ }
+  }));
+  return ok ? 'updated' : 'offline';
+}
+
+// ---------- 작은 창 (사이트 주소 묻기, 프린터 고르기) ----------
+function smallWindow(file, query, w = 460, h = 420) {
+  return new Promise(resolve => {
+    const sw = new BrowserWindow({
+      width: w, height: h, useContentSize: true, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true,
+      autoHideMenuBar: true, title: '포토부스', backgroundColor: '#18181c',
+      parent: win && win.isVisible() ? win : undefined, modal: !!(win && win.isVisible()),
+      webPreferences: { preload: path.join(__dirname, 'windows', 'small-preload.js'), contextIsolation: true, nodeIntegration: false }
+    });
+    let result = null;
+    const onDone = (e, v) => { if (e.sender === sw.webContents) { result = v; sw.close(); } };
+    ipcMain.on('small:done', onDone);
+    sw.on('closed', () => { ipcMain.removeListener('small:done', onDone); resolve(result); });
+    sw.loadFile(path.join(__dirname, 'windows', file), { query });
+  });
+}
+async function askSite(suggest) {
+  const v = await smallWindow('site.html', { suggest: suggest || '' }, 520, 320);
+  return typeof v === 'string' ? v.trim().replace(/\/+$/, '') : null;
+}
+// 인쇄할 프린터는 2대까지 (2대면 포토부스가 비어 있는 쪽으로 번갈아 보내요)
+const printersOf = () => Array.isArray(settings.printers) ? settings.printers : (settings.printer ? [settings.printer] : []);
+async function choosePrinter(auto) {
+  const list = (await win.webContents.getPrintersAsync()).map(p => p.name);
+  const v = await smallWindow('printer.html', { list: JSON.stringify(list), current: JSON.stringify(printersOf()), auto: auto ? '1' : '' }, 460, 470);
+  if (Array.isArray(v)) {
+    const pick = v.filter(n => typeof n === 'string' && list.includes(n)).filter((n, i, a) => a.indexOf(n) === i).slice(0, 2);
+    if (pick.length) { settings.printers = pick; delete settings.printer; saveSettings(settings); }
+  }
+  return printersOf();
+}
+
+// ---------- 포토부스가 쓰는 기능 (preload.js의 pbNative) ----------
+const SAFE_NAME = /^[^\\/:*?"<>|\x00-\x1f]{1,180}$/;
+ipcMain.handle('pb:save', async (e, name, buf) => {
+  if (typeof name !== 'string' || !SAFE_NAME.test(name) || name.includes('..')) return { ok: false, msg: '파일 이름이 올바르지 않아요' };
+  const { folder, fallback } = currentFolder();
+  try {
+    fs.writeFileSync(path.join(folder, name), Buffer.from(buf));
+    return fallback
+      ? { ok: true, msg: '고른 폴더(USB)를 찾지 못해서 문서\\' + DEFAULT_FOLDER_NAME + '에 저장했어요. USB 연결을 확인해 주세요' }
+      : { ok: true, msg: '저장 완료: ' + path.basename(folder) + '/' + name };
+  } catch (err) {
+    // 고른 폴더에 못 쓰면 기본 폴더에라도 저장해서 사진을 잃지 않게
+    try { const d = defaultFolder(); fs.mkdirSync(d, { recursive: true }); fs.writeFileSync(path.join(d, name), Buffer.from(buf)); return { ok: true, msg: path.basename(folder) + '에 저장하지 못해서 기본 폴더에 저장했어요' }; }
+    catch (err2) { return { ok: false, msg: '저장하지 못했어요: ' + err2.message }; }
+  }
+});
+ipcMain.handle('pb:folderInfo', () => {
+  const { folder, fallback } = currentFolder();
+  return { folder, isDefault: !settings.folder, missing: fallback, chosen: settings.folder || '' };
+});
+ipcMain.handle('pb:pickFolder', async () => {
+  const r = await dialog.showOpenDialog(win, { title: '사진을 저장할 폴더 (USB도 돼요)', properties: ['openDirectory', 'createDirectory'], defaultPath: currentFolder().folder });
+  if (r.canceled || !r.filePaths[0]) return null;
+  settings.folder = r.filePaths[0]; saveSettings(settings); return settings.folder;
+});
+ipcMain.handle('pb:resetFolder', () => { delete settings.folder; saveSettings(settings); return currentFolder().folder; });
+ipcMain.handle('pb:printers', () => printersOf());
+ipcMain.handle('pb:printerName', () => printersOf().join(', ')); // 예전 포토부스 페이지용
+ipcMain.handle('pb:pickPrinter', () => choosePrinter(false));
+ipcMain.handle('pb:print', async (e, page, slot) => {
+  if (!printersOf().length) await choosePrinter(false);
+  const ps = printersOf(), device = ps[Number.isInteger(slot) && ps[slot] ? slot : 0];
+  const landscape = /^\s*6in\s+4in\s*$/.test(page || '');
+  return new Promise(resolve => {
+    win.webContents.print({
+      silent: true, printBackground: true, deviceName: device || undefined,
+      margins: { marginType: 'none' }, pageSize: { width: 101600, height: 152400 }, landscape
+    }, (ok, reason) => resolve(ok ? { ok: true } : { ok: false, error: reason || '알 수 없는 이유' }));
+  });
+});
+
+// ---------- 메인 창 ----------
+async function start() {
+  settings = loadSettings();
+  copyBundledIfEmpty();
+  win = new BrowserWindow({
+    width: 1280, height: 800, show: false, backgroundColor: '#111114', autoHideMenuBar: true, title: '포토부스',
+    kiosk: !WINDOWED, fullscreen: !WINDOWED,
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false }
+  });
+  // 카메라는 묻지 않고 허용
+  const ses = win.webContents.session;
+  ses.setPermissionRequestHandler((wc, perm, cb) => cb(['media', 'fullscreen', 'clipboard-sanitized-write'].includes(perm)));
+  ses.setPermissionCheckHandler((wc, perm) => ['media', 'fullscreen', 'clipboard-sanitized-write'].includes(perm));
+  // 포토부스 안의 다운로드(통계 CSV, 프레임 틀 등)는 묻지 않고 저장 폴더로
+  ses.on('will-download', (e, item) => {
+    const name = path.basename(item.getFilename()) || 'download';
+    item.setSavePath(path.join(currentFolder().folder, name));
+  });
+  win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('file:')) e.preventDefault(); });
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.once('ready-to-show', () => win.show());
+  win.on('closed', () => { win = null; });
+
+  await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
+    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#111114;color:#ccc;font:20px Malgun Gothic,sans-serif">최신 포토부스를 받는 중이에요…</body>'));
+  win.show();
+
+  // 사이트 주소: 처음 한 번만 물어봐요 (config.js에 있으면 미리 채워 둠)
+  if (settings.site === undefined) {
+    const s = await askSite(siteFromConfig(appDir()) || siteFromConfig(bundledDir()));
+    settings.site = s || ''; saveSettings(settings);
+  }
+  await fetchLatest(settings.site);
+  if (!fs.existsSync(path.join(appDir(), 'photobooth.html'))) {
+    dialog.showErrorBox('포토부스', '포토부스를 받지 못했어요. 인터넷에 연결한 뒤 다시 켜 주세요.');
+    app.quit(); return;
+  }
+  // 프린터를 아직 안 골랐거나 그 프린터가 없어졌으면 고르기 창 (10초 뒤 자동으로 넘어가요)
+  const names = (await win.webContents.getPrintersAsync()).map(p => p.name);
+  const ps = printersOf();
+  if (!ps.length || ps.some(n => !names.includes(n))) await choosePrinter(true);
+
+  await win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {});
+  win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); // 두 손가락 확대 막기
+}
+
+let blocker = null;
+app.whenReady().then(() => {
+  blocker = powerSaveBlocker.start('prevent-display-sleep');
+  start().catch(err => { dialog.showErrorBox('포토부스', '켜다가 문제가 생겼어요.\n' + (err && err.message || err)); app.quit(); });
+});
+app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('window-all-closed', () => { if (blocker !== null && powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker); app.quit(); });

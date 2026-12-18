@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>포토부스 사이트 주소</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>
+  body{margin:0;overflow:hidden;padding:22px 24px;background:#18181c;color:#eee;font:15px "Malgun Gothic",sans-serif}
+  h1{font-size:19px;margin:0 0 6px}
+  p{margin:0 0 16px;color:#aab;line-height:1.5;font-size:13.5px}
+  input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:9px;border:1px solid #444;background:#0f0f12;color:#fff;font:15px Consolas,"Malgun Gothic",monospace}
+  input:focus{outline:2px solid #ff4d6d;border-color:transparent}
+  .err{color:#ff8fa3;font-size:13px;min-height:18px;margin:6px 0 0}
+  .row{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+  button{padding:9px 18px;border-radius:9px;border:1px solid #555;background:#26262c;color:#eee;font:15px "Malgun Gothic",sans-serif;cursor:pointer}
+  button.main{background:#ff4d6d;border-color:#ff4d6d;color:#fff;font-weight:700}
+</style></head><body>
+<h1>포토부스 사이트 주소</h1>
+<p>포토부스를 올린 사이트 주소를 넣어 주세요. 켤 때마다 여기서 최신 포토부스를 받아 와요.<br>예: https://내사이트.vercel.app</p>
+<input id="site" spellcheck="false" autocomplete="off" placeholder="https://">
+<div class="err" id="err"></div>
+<div class="row"><button id="skip">나중에 (받아 둔 걸로 켜기)</button><button id="ok" class="main">확인</button></div>
+<script>
+  const q=new URLSearchParams(location.search),el=document.getElementById('site');
+  el.value=q.get('suggest')||'';el.focus();el.select();
+  function ok(){const v=el.value.trim().replace(/\/+$/,'');
+    if(!/^https?:\/\/[A-Za-z0-9._~:\/-]+$/.test(v)){document.getElementById('err').textContent='주소를 확인해 주세요. https:// 로 시작해야 해요';return}
+    small.done(v)}
+  document.getElementById('ok').onclick=ok;
+  el.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
+  document.getElementById('skip').onclick=()=>small.done('');
+</script>
+</body></html>
