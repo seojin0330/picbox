@@ -734,6 +734,8 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
         <div class="set"><span class="lab">프로그램 버전<small id="appVer"></small></span><span class="btns"><button id="appUpd" class="main" hidden>지금 새 버전으로 다시 켜기</button></span></div>
         <label class="set"><span class="lab">컴퓨터를 켜면 자동으로 켜기<small>행사 태블릿은 켜기만 하면 포토부스가 떠요</small></span><input type="checkbox" id="sAutoStart"></label>
         </div>
+        <h3>새 버전</h3>
+        <label class="set"><span class="lab">새 버전 저절로 받기<small>사이트에 새 버전이 올라오면, 손님이 없을 때(처음 화면에서 3분 동안 아무도 안 누를 때) 저절로 다시 불러와요</small></span><input type="checkbox" id="sAutoReload"></label>
         <h3>끝내기</h3>
         <div class="set"><span class="lab">포토부스 종료<small>못 올린 파일은 다음에 켜면 올라가요</small></span><span class="btns"><button id="quitBtn" class="danger">종료</button></span></div>
       </section>
@@ -2485,7 +2487,7 @@ function printBlobURL(url,page,n){
   $('printStyle').textContent=`@page{size:${page};margin:0}
 @media print{html,body{background:#fff!important;overflow:visible!important}body>*{display:none!important}
 #printArea{display:block!important;position:static!important}#printArea img{display:block;width:100vw;height:100vh;object-fit:contain;break-after:page}#printArea img:last-child{break-after:auto}}`;
-  printChain=printChain.then(async()=>{for(let k=0;k<plan.length;k++)if(plan[k])await printJob(url,page,plan[k],k)}).catch(e=>console.warn('인쇄 실패',e));
+  printPend++;printChain=printChain.then(async()=>{for(let k=0;k<plan.length;k++)if(plan[k])await printJob(url,page,plan[k],k)}).catch(e=>console.warn('인쇄 실패',e)).finally(()=>{printPend--});
 }
 
 let pqU=[0,0],pqTimer=null; // 프린터마다 인쇄가 끝날 것 같은 시각
@@ -2866,7 +2868,7 @@ function openSettings(){
   renderStats();$('sPin').value=cfg.pin||'';syncOverlayInfo();
   {const sel=$('sBaseStyle');sel.innerHTML='<option value="">없음 (프레임 색만)</option>'+FCATS.map(([c,cn])=>'<optgroup label="'+cn+'">'+Object.entries(STYLES).filter(([k])=>catOf(k)===c).map(([k,v])=>'<option value="'+k+'">'+v.name+'</option>').join('')+'</optgroup>').join('');sel.value=cfg.baseStyle||''}
   $('sRes').value=cfg.res;$('sCount').value=cfg.count;$('sGap').value=cfg.gap;$('sMirror').checked=cfg.mirror;
-  $('sTitle').value=cfg.title;$('sDate').checked=cfg.showDate;$('sAutoSave').checked=cfg.autoSave;$('sAutoPrint').checked=cfg.autoPrint;$('sSendBtn').checked=cfg.sendBtn!==false;
+  $('sTitle').value=cfg.title;$('sDate').checked=cfg.showDate;$('sAutoSave').checked=cfg.autoSave;$('sAutoPrint').checked=cfg.autoPrint;$('sSendBtn').checked=cfg.sendBtn!==false;$('sAutoReload').checked=cfg.autoReload!==false;
   $('sSaveRaw').checked=cfg.saveRaw;$('sReturn').value=cfg.ret;$('sMaxRetake').value=cfg.maxRetake;$('sMode').value=cfg.mode;$('sPickCount').value=cfg.pickCount;
   $('sUp').value=cfg.upProvider;$('sIbbKey').value=cfg.ibbKey;$('sIbbExpire').value=cfg.ibbExpire;
   $('sCldCloud').value=cfg.cldCloud;$('sCldPreset').value=cfg.cldPreset;
@@ -2880,7 +2882,7 @@ function closeSettings(){
   const prevRes=cfg.res,prevCam=cfg.deviceId;
   cfg.res=$('sRes').value;cfg.count=Math.max(1,+$('sCount').value||3);cfg.gap=Math.max(0,+$('sGap').value||0);
   cfg.mirror=$('sMirror').checked;cfg.title=$('sTitle').value;cfg.showDate=$('sDate').checked;cfg.autoSave=$('sAutoSave').checked;
-  cfg.autoPrint=$('sAutoPrint').checked;cfg.sendBtn=$('sSendBtn').checked;cfg.saveRaw=$('sSaveRaw').checked;cfg.video=$('sVideo').checked;cfg.lite=$('sLite').value;cfg.beauty=+$('sBeauty').value||0;cfg.opsMode=$('sOps').value;setTimeout(syncOps,0);prepClipTrack();cfg.ret=Math.max(0,+$('sReturn').value||0);cfg.maxRetake=Math.max(0,+$('sMaxRetake').value||0);cfg.mode=$('sMode').value;cfg.pickCount=Math.min(12,Math.max(2,+$('sPickCount').value||8));readUploadFields();
+  cfg.autoPrint=$('sAutoPrint').checked;cfg.sendBtn=$('sSendBtn').checked;cfg.autoReload=$('sAutoReload').checked;cfg.saveRaw=$('sSaveRaw').checked;cfg.video=$('sVideo').checked;cfg.lite=$('sLite').value;cfg.beauty=+$('sBeauty').value||0;cfg.opsMode=$('sOps').value;setTimeout(syncOps,0);prepClipTrack();cfg.ret=Math.max(0,+$('sReturn').value||0);cfg.maxRetake=Math.max(0,+$('sMaxRetake').value||0);cfg.mode=$('sMode').value;cfg.pickCount=Math.min(12,Math.max(2,+$('sPickCount').value||8));readUploadFields();
   if($('sCam').value)cfg.deviceId=$('sCam').value;
   const pin=$('sPin').value.trim();if(/^[0-9]{4,8}$/.test(pin))cfg.pin=pin;else toast('비밀번호는 숫자 4~8자리여야 해요. 이전 비밀번호를 그대로 둘게요');
   saveCfg();applyMirror();$('settings').classList.remove('on');syncSendBtn();
@@ -2953,6 +2955,41 @@ if(NATIVE&&NATIVE.appInfo){
   $('appSiteBtn').onclick=async()=>{if(busy)return;const r=await NATIVE.changeSite();if(r&&r.ok&&!r.same)toast('새 사이트에서 포토부스를 다시 불러와요');else if(r&&r.error)toast(r.error);NATIVE.appInfo().then(showAppInfo).catch(()=>{})};
   $('appUpd').onclick=()=>{if(busy)return;$('appUpd').disabled=true;NATIVE.installUpdate()};
 }
+
+// ---------- 새 버전 저절로 받기 ----------
+// 켤 때의 사이트 내용을 기억해 두고 5분마다 비교해요. 바뀌었으면 손님이 없을 때 다시 불러와요
+// (촬영·인쇄·업로드 중이거나 창이 열려 있으면 기다려요. 프로그램은 사이트에서 새로 받아서 다시 켜요)
+let lastInput=Date.now(),printPend=0,verURLc=null,verSig=null,verNew=false;
+['pointerdown','keydown'].forEach(t=>addEventListener(t,()=>{lastInput=Date.now()},true));
+function verSigOf(t){let h=0;for(let i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))|0;return t.length+':'+h}
+async function verURL(){
+  if(NATIVE){if(!NATIVE.reloadLatest||!NATIVE.appInfo)return '';try{const i=await NATIVE.appInfo();return i.site?i.site.replace(/\/+$/,'')+'/app/photobooth.html':''}catch(e){return ''}}
+  return /^https?:$/.test(location.protocol)?location.href.split(/[?#]/)[0]:'';
+}
+function verIdle(){
+  if(busy||flushing||upActive.size||printPend)return false;
+  if(['settings','frameModal','pinModal','mailModal','qrModal'].some(id=>{const e=$(id);return e&&e.classList.contains('on')}))return false;
+  return $('live').classList.contains('active')&&Date.now()-lastInput>180000;
+}
+async function verCheck(){
+  if(DEMO||cfg.autoReload===false)return;
+  try{
+    if(verURLc===null)verURLc=await verURL();
+    if(!verURLc)return;
+    if(!verNew){
+      const r=await fetch(verURLc+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+      const t=await r.text();if(!t.includes('</html>'))return;
+      const sig=verSigOf(t);if(verSig===null){verSig=sig;return}
+      if(sig===verSig)return;verNew=true;
+    }
+    if(!verIdle())return;
+    toast('새 버전으로 바꿔요');
+    await sleep(1500);
+    if(NATIVE){const r=await NATIVE.reloadLatest();if(!r||!r.ok){verNew=false;verSig=null}}else location.reload();
+  }catch(e){}
+}
+setTimeout(verCheck,20000);setInterval(verCheck,300000);
+setInterval(()=>{if(verNew)verCheck()},30000);
 
 // ---------- 기타 ----------
 function applyMirror(){video.classList.toggle('mirror',cfg.mirror)}

@@ -168,6 +168,14 @@ ipcMain.handle('pb:changeSite', async () => {
   setTimeout(() => { if (win) win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {}); }, 300);
   return { ok: true, site: v };
 });
+// 새 버전 저절로 받기: 사이트에서 최신 포토부스를 다시 받아 와서 다시 불러와요
+ipcMain.handle('pb:reloadLatest', async () => {
+  if (!settings.site) return { ok: false, error: 'no-site' };
+  const r = await fetchLatest(settings.site);
+  if (r !== 'updated') return { ok: false, error: r };
+  setTimeout(() => { if (win) win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {}); }, 200);
+  return { ok: true };
+});
 ipcMain.handle('pb:installUpdate', () => { if (autoUpdater && updateState.status === 'ready') { setImmediate(() => autoUpdater.quitAndInstall(true, true)); return true; } return false; });
 ipcMain.handle('pb:printerName', () => printersOf().join(', ')); // 예전 포토부스 페이지용
 ipcMain.handle('pb:pickPrinter', () => choosePrinter(false));
