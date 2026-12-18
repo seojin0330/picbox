@@ -54,6 +54,7 @@ foreach ($type in @('image', 'video')) {
     }
     foreach ($it in @($r.resources)) {
       if ($it.public_id -like ($Prefix + 'frames/*')) { continue }
+      if ($it.public_id -like ($Prefix + 'in/*')) { continue }  # 손님이 휴대폰에서 보낸 사진 (손님 것이라 안 받아요)
       [void]$all.Add($it)
     }
     $cursor = $r.next_cursor

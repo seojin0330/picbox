@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#121214">
+<title>포토부스로 사진 보내기</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="tokens.css">
+<style>
+/* 손님용 페이지(index.html)와 같은 구성: 어두운 배경 위에 인화지 흰색, 분홍은 누르는 것에만 */
+:root{
+  --paper:#F6F7F3;--ink:#10163F;--ink-soft:#4A5280;
+  --booth:var(--bg,#121214);--deep:var(--surface,#1f1f23);--haze:var(--text-muted,#a0a0a8);--marker:var(--memo,#E5322D);
+  --ui:var(--f-display,"Do Hyeon",sans-serif);--body:var(--f-text,"Malgun Gothic",sans-serif);--hand:var(--f-hand,cursive);
+  --lift:var(--shadow-print,0 14px 30px rgba(0,0,0,.55));
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--booth);color:var(--paper);font-family:var(--body);-webkit-text-size-adjust:100%}
+main{max-width:560px;margin:0 auto;padding:28px 16px 56px}
+h1{font-family:var(--ui);font-weight:400;font-size:34px;line-height:1.15;margin:0}
+.lede{margin:8px 0 24px;color:var(--haze);font-size:15px;line-height:1.6}
+.btn{display:block;width:100%;text-align:center;margin-top:14px;padding:16px;border-radius:var(--r-2,14px);background:var(--action,#ff4d6d);color:#fff;font-family:var(--body);font-weight:700;font-size:17px;border:2px solid var(--action,#ff4d6d);cursor:pointer}
+.btn.alt{background:var(--deep);color:var(--paper);border-color:var(--edge,#ffffff2a)}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible{outline:3px solid #ff8fa3;outline-offset:3px}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.sheet{background:var(--paper);color:var(--ink);padding:16px 14px 18px;border-radius:3px;box-shadow:var(--lift)}
+.memo{font-family:var(--hand);font-size:26px;color:var(--marker);margin:0 0 10px;line-height:1.1}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px 8px}
+.ph{position:relative;font-size:12px;color:var(--ink-soft)}
+.ph .film{display:block;background:#000;padding:3px}
+.ph canvas{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.ph .st{display:block;margin-top:4px;min-height:1.3em}
+.ph .st.ok{color:#2e7d4f;font-weight:700}.ph .st.bad{color:var(--marker);font-weight:700}
+.ph button{position:absolute;top:-8px;right:-8px;width:30px;height:30px;border-radius:50%;border:2px solid var(--paper);background:var(--ink);color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.empty{color:var(--ink-soft);font-size:15px;text-align:center;padding:28px 8px;grid-column:1/-1}
+.msg{margin:14px 0 0;color:var(--haze);font-size:14px;text-align:center;min-height:1.4em;line-height:1.6}
+.done{text-align:center;padding:36px 12px}
+.done h2{font-family:var(--ui);font-weight:400;font-size:28px;margin:0 0 8px}
+.done p{color:var(--haze);margin:0;line-height:1.6}
+.small{color:var(--haze);font-size:13px;line-height:1.7;margin:28px 0 0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+  <h1>포토부스로 사진 보내기</h1>
+  <p class="lede">휴대폰에 있는 사진을 골라 보내면 부스 화면에 나타나요. 부스에서 프레임에 넣거나 그대로 인쇄할 수 있어요.</p>
+
+  <div id="bad" class="sheet" hidden><p class="memo">QR을 다시 찍어 주세요</p><p style="margin:0">주소가 올바르지 않아요. 부스 화면의 QR을 휴대폰 카메라로 다시 찍어 주세요.</p></div>
+
+  <div id="app" hidden>
+    <div class="sheet">
+      <p class="memo" id="count">사진을 골라 주세요</p>
+      <div class="grid" id="grid"><div class="empty">아래 버튼을 눌러 사진을 골라요. 한 번에 10장까지 보낼 수 있어요.</div></div>
+    </div>
+    <input type="file" id="file" accept="image/*" multiple hidden>
+    <button class="btn alt" id="pick">사진 고르기</button>
+    <button class="btn" id="send" disabled>부스로 보내기</button>
+    <p class="msg" id="msg" aria-live="polite"></p>
+  </div>
+
+  <div id="sent" class="done" hidden>
+    <h2>다 보냈어요!</h2>
+    <p>이제 부스 화면을 봐 주세요.<br>사진이 하나씩 나타나요.</p>
+    <button class="btn alt" id="more">사진 더 보내기</button>
+  </div>
+
+  <p class="small">보낸 사진은 인쇄와 사진 받기를 위해 행사용 저장 공간에 올라가요. 행사가 끝나면 지워져요.</p>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const MAX=10,LONG=2400;
+const q=new URLSearchParams(location.hash.slice(1));
+const S=q.get('s')||'',CLOUD=q.get('c')||'',PRESET=q.get('p')||'',FOLDER=q.get('f')||'photobooth';
+const ok=/^[a-z0-9]{6,20}$/.test(S)&&/^[A-Za-z0-9_-]{1,64}$/.test(CLOUD)&&/^[A-Za-z0-9_-]{1,64}$/.test(PRESET)&&/^[A-Za-z0-9_-]{1,40}$/.test(FOLDER);
+const DEMO=CLOUD==='demo';
+let items=[],busy=false;
+// 같은 QR로 여러 번(또는 여러 휴대폰에서) 보내도 번호가 겹치지 않게: 이 휴대폰에서 쓴 번호를 기억하고, 이미 있으면 다음 번호로
+const NKEY='pbsend_'+S;
+let next=+(sessionStorage.getItem(NKEY)||1);
+if(!ok)$('bad').hidden=false;else $('app').hidden=false;
+
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const fs=Array.from(e.target.files||[]);e.target.value='';
+  for(const f of fs){
+    if(items.filter(i=>!i.done).length>=MAX){say('한 번에 '+MAX+'장까지 보낼 수 있어요');break}
+    const it={file:f,done:false,st:'',cls:''};
+    try{it.canvas=await toCanvas(f)}catch(err){say('열 수 없는 사진이 있어요: '+f.name+' (JPG·PNG 사진으로 골라 주세요)');continue}
+    items.push(it);
+  }
+  render();
+};
+// 휴대폰 사진 → 캔버스 (회전 정보 반영, 긴 쪽 2400px까지 줄임: 올리는 시간과 용량을 줄여요)
+async function toCanvas(f){
+  let src;
+  try{src=await createImageBitmap(f,{imageOrientation:'from-image'})}
+  catch(e){src=await new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=URL.createObjectURL(f)})}
+  const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight,k=Math.min(1,LONG/Math.max(w,h));
+  const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(h*k);
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
+  if(src.close)src.close();
+  return c;
+}
+function render(){
+  const g=$('grid');g.innerHTML='';
+  const left=items.filter(i=>!i.done);
+  if(!items.length){g.innerHTML='<div class="empty">아래 버튼을 눌러 사진을 골라요. 한 번에 10장까지 보낼 수 있어요.</div>'}
+  items.forEach((it,i)=>{
+    const d=document.createElement('div');d.className='ph';
+    const fl=document.createElement('span');fl.className='film';const t=document.createElement('canvas');t.width=240;t.height=240;
+    const k=Math.min(240/it.canvas.width,240/it.canvas.height),w=it.canvas.width*k,h=it.canvas.height*k;
+    t.getContext('2d').drawImage(it.canvas,(240-w)/2,(240-h)/2,w,h);fl.appendChild(t);d.appendChild(fl);
+    const st=document.createElement('span');st.className='st '+it.cls;st.textContent=it.st||(i+1)+'번';d.appendChild(st);
+    if(!it.done&&!busy){const b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label',(i+1)+'번 사진 빼기');b.onclick=()=>{items.splice(i,1);render()};d.appendChild(b)}
+    g.appendChild(d);
+  });
+  $('count').textContent=left.length?left.length+'장 골랐어요':items.length?'다 보냈어요':'사진을 골라 주세요';
+  $('send').disabled=busy||!left.length;$('pick').disabled=busy;
+  $('send').textContent=busy?'보내는 중…':'부스로 보내기';
+}
+function say(t){$('msg').textContent=t}
+function upload(blob,id){
+  if(DEMO)return new Promise(r=>setTimeout(()=>r('ok'),700));
+  const fd=new FormData();fd.append('file',blob,'photo.jpg');fd.append('upload_preset',PRESET);fd.append('public_id',id);
+  return fetch('https://api.cloudinary.com/v1_1/'+encodeURIComponent(CLOUD)+'/image/upload',{method:'POST',body:fd})
+    .then(async r=>{const j=await r.json().catch(()=>({}));
+      if(r.ok&&j.secure_url)return 'ok';
+      const m=(j.error&&j.error.message)||('보내지 못했어요 ('+r.status+')');
+      if(/already exists/i.test(m))return 'taken';
+      throw new Error(m)});
+}
+// 부스는 1, 2, 3… 번호 차례로 확인하니까 하나씩 순서대로 올려요
+$('send').onclick=async()=>{
+  if(busy)return;busy=true;say('');render();let fail=0;
+  for(const it of items){
+    if(it.done)continue;
+    it.st='보내는 중…';it.cls='';render();
+    try{
+      const blob=await new Promise(r=>it.canvas.toBlob(r,'image/jpeg',0.9));
+      for(let tries=0;;tries++){
+        const res=await upload(blob,FOLDER+'/in/'+S+'/'+next);
+        if(res==='taken'){next++;if(tries>20)throw new Error('번호가 모자라요');continue}
+        next++;sessionStorage.setItem(NKEY,next);break;
+      }
+      it.done=true;it.st='보냈어요';it.cls='ok';
+    }catch(e){fail++;it.st='못 보냈어요';it.cls='bad';say('못 보낸 사진이 있어요. 인터넷을 확인하고 다시 눌러 주세요. ('+(e.message||e)+')')}
+    render();
+  }
+  busy=false;render();
+  if(!fail){$('app').hidden=true;$('sent').hidden=false}
+};
+$('more').onclick=()=>{items=[];render();say('');$('sent').hidden=true;$('app').hidden=false;$('file').click()};
+</script>
+</body>
+</html>

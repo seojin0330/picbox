@@ -319,7 +319,23 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 #controls .layouts button:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;gap:1vw;min-height:0;padding:1vh .8vw}
 #controls .layouts button:last-child:nth-child(odd) .ico{height:5vh}
 #controls .layouts button.sel{color:#fff}
-#controls #frameBtn{font-weight:700;font-size:2.3vh;padding:1.6vh 1vw}
+#controls #frameBtn,#controls #sendBtn{font-weight:700;font-size:2.3vh;padding:1.6vh 1vw}
+/* 휴대폰·파일 사진 인쇄 */
+#inbox,#plain{flex-direction:row;align-items:stretch}
+#inQrBox{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;width:min(32vw,560px);text-align:center}
+#inQrBox h3,#inSide h3,#plSide h3{margin:0 0 .6vh;font-size:3.2vh}
+#inQr{width:min(26vw,44vh);height:auto;aspect-ratio:1;image-rendering:pixelated;background:#fff}
+#inQrBox .note b{color:var(--accent)}
+#inSide,#plSide{display:flex;flex-direction:column;gap:2.2vh;width:min(56vw,940px);justify-content:center}
+#inSide .sheet,#plSide .sheet{min-height:40vh}
+#inPool,#plPool{display:grid;grid-template-columns:repeat(5,1fr);gap:2vh 1.2vw;margin-top:1.6vh}
+#inPool .pt canvas,#plPool .pt canvas{width:100%;height:16vh;object-fit:contain;background:#000;max-height:none}
+#inPool .wait{grid-column:1/-1;color:var(--ink-soft);font-size:2.2vh;padding:4vh 0;text-align:center}
+#inSide .pair button,#plSide .pair button,#inSide #inBack,#plSide #plDone{font-family:var(--sans);font-weight:700;border-radius:var(--r-md);border:2px solid var(--edge);background:var(--panel);color:#fff;box-shadow:none;font-size:2.5vh;padding:2vh 1vw}
+#inSide #inFrame,#plSide #plPrint{background:var(--accent);border-color:var(--accent)}
+#inSide button:disabled,#plSide button:disabled{opacity:.4}
+#plSide .stepper{flex:1}#plSide .stepper #plMinus,#plSide .stepper #plPlus{flex:0 0 8vh}#plSide .stepper #plPrint{flex:1}
+@media (orientation:portrait){#inbox,#plain{flex-direction:column;align-items:center}#inQrBox{width:94vw}#inQr{width:30vh}#inSide,#plSide{width:94vw}}
 /* 촬영 시작 */
 #controls #startBtn{position:relative;border-radius:var(--r-lg);font-size:3.7vh;padding:2.9vh 0;margin-top:.6vh;box-shadow:0 .8vh 3vh #ff4d6d45;isolation:isolate}
 #hint{font-size:1.7vh;opacity:.7}
@@ -380,6 +396,7 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
     <div class="layouts" id="layoutBtns"></div>
     <div id="frameChip" hidden><span id="frameChipText"></span><button id="frameOff">빼기</button></div>
     <button id="frameBtn">🎨 프레임 고르기</button>
+    <button id="sendBtn" hidden>📱 휴대폰 사진 인쇄</button>
     <button id="startBtn">📸 촬영 시작</button>
     <div id="hint">화면을 터치하거나 리모컨 버튼을 누르세요</div>
   </div>
@@ -398,6 +415,45 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
       <button class="ghost" id="pickReset">처음부터 다시 고르기</button>
       <button class="primary" id="pickDone">다 골랐어요</button>
     </div>
+  </div>
+</section>
+
+<!-- 휴대폰·파일 사진 받기 -->
+<section id="inbox" class="screen">
+  <div class="sheet" id="inQrBox">
+    <h3>휴대폰 사진 보내기</h3>
+    <canvas id="inQr" width="600" height="600" aria-label="사진 보내기 QR"></canvas>
+    <p class="note">휴대폰 카메라로 QR을 찍고<br>인쇄할 사진을 골라 보내 주세요. <b>최대 10장</b></p>
+  </div>
+  <div id="inSide">
+    <div class="sheet">
+      <h3 id="inTitle">사진을 기다리고 있어요</h3>
+      <p class="note" id="inNote"></p>
+      <div id="inPool"></div>
+    </div>
+    <div class="pair">
+      <button id="inFrame">프레임에 넣기</button>
+      <button id="inPlain">사진 그대로 인쇄</button>
+    </div>
+    <button id="inBack">처음으로</button>
+  </div>
+</section>
+<section id="plain" class="screen">
+  <div id="plSide">
+    <div class="sheet">
+      <h3 id="plTitle">인쇄할 사진을 골라 주세요</h3>
+      <p class="note">한 장에 사진 하나씩, 엽서 크기에 꽉 차게 뽑아요. 누르면 빠지고, 다시 누르면 들어가요.</p>
+      <div id="plPool"></div>
+    </div>
+    <div class="pair">
+      <button id="plBackIn">사진 다시 고르기</button>
+      <div class="stepper">
+        <button id="plMinus" aria-label="한 장당 매수 줄이기">−</button>
+        <button id="plPrint">인쇄</button>
+        <button id="plPlus" aria-label="한 장당 매수 늘리기">+</button>
+      </div>
+    </div>
+    <button id="plDone">완료</button>
   </div>
 </section>
 
@@ -595,6 +651,10 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
         <label class="set"><span class="lab">잉크 카세트 하나로 뽑는 장수<small>RP-108은 카세트 하나에 54장 (KP-108IN은 36장)</small></span><input type="number" id="sInkCap" min="1" max="200"></label>
         <h3>다시 인쇄</h3>
         <div class="set"><span class="lab">최근 사진 다시 인쇄<small>최근 40장까지 보관돼요. 잃어버렸거나 잘못 나온 사진을 다시 뽑아요</small></span><span class="btns"><button id="reprintOpen" class="main">사진 고르기</button></span></div>
+        <h3>휴대폰·파일 사진 인쇄</h3>
+        <label class="set"><span class="lab">휴대폰 사진 인쇄 버튼<small>손님이 휴대폰에 있는 사진을 QR로 보내서 인쇄해요. 인터넷과 Cloudinary가 필요해요</small></span><input type="checkbox" id="sSendBtn"></label>
+        <div class="set"><span class="lab">파일에서 사진 골라 인쇄<small>이 컴퓨터나 USB에 있는 사진을 골라서 프레임에 넣거나 그대로 인쇄해요</small></span><span class="btns"><button id="fileIn" class="main">사진 고르기</button></span></div>
+        <input type="file" id="fileInput" accept="image/*" multiple hidden>
         <h3>인쇄</h3>
         <label class="set"><span class="lab">촬영 후 자동 인쇄<small>완료를 누르면 바로 인쇄</small></span><input type="checkbox" id="sAutoPrint"></label>
         <label class="set"><span class="lab">인쇄 사진에 QR 넣기<small>손님이 사진 속 QR로 다시 받을 수 있어요</small></span><input type="checkbox" id="sPrintQr"></label>
@@ -1713,7 +1773,7 @@ function newSid(){const A='abcdefghijkmnpqrstuvwxyz23456789';return Array.from(c
 function viewerReady(){return !DEMO&&cfg.upProvider==='cloudinary'&&cfg.cldCloud&&cfg.cldPreset&&/^https?:\/\/\S+$/.test(cfg.viewerUrl||'')}
 async function compose(){
   if(sess&&!sess.upP)sess.abort=true; // 아직 안 올린 이전 결과는 영상 만들기를 그만둠
-  const s={sid:newSid(),raws:(pool.length?pool:shots).slice(),list:shots.slice(),lay:L,filter:'none'};copies=1;
+  const s={sid:newSid(),raws:(pool.length?pool:shots).slice(),list:shots.slice(),lay:L,filter:'none',phone:phoneMode};copies=1;
   s.video=!!cfg.video&&s.list.every(x=>clipMap.has(x));
   s.url=viewerReady()?cfg.viewerUrl.trim().replace(/#.*$/,'')+'#'+s.sid+'.'+s.raws.length+(s.video?'v':''):'';
   sess=s;
@@ -1860,16 +1920,16 @@ $('cPlus').onclick=()=>{copies=Math.min(6,copies+1);syncCopies();armReturn()};
 function showReview(){
   show('review');renderFilters();syncCopies();syncQrToggle();$('mailBtn').style.display=mailReady()?'':'none';
   const box=$('reviewThumbs');box.innerHTML='';
-  const pickMode=pool.length>0,multi=shots.length>1&&!pickMode;
+  const pickMode=pool.length>0,multi=shots.length>1&&!pickMode&&!phoneMode; // 받은 사진은 다시 찍기 없음
   $('retakeTitle').style.display=multi?'':'none';box.style.display=multi?'grid':'none';
   $('qrBtn').style.display=(cfg.upProvider==='cloudinary'?cfg.cldCloud&&cfg.cldPreset:cfg.upProvider==='imgbb'?cfg.ibbKey:false)?'':'none';
-  $('retakeAllBtn').style.display=pickMode?'none':'';$('repickBtn').style.display=pickMode?'':'none';
+  $('retakeAllBtn').style.display=pickMode||phoneMode?'none':'';$('repickBtn').style.display=pickMode?'':'none';
   if(multi)shots.forEach((s,i)=>{const b=document.createElement('button');b.className='rt';b.appendChild(makeThumb(s,240));
     const tag=document.createElement('span');tag.textContent=`${i+1}번 다시`;b.appendChild(tag);b.onclick=()=>retakeCut(i);box.appendChild(b)});
   const ok=canRetake();
   $('retakeAllBtn').disabled=!ok;$('retakeAllBtn').style.opacity=ok?'':'.4';
   box.querySelectorAll('.rt').forEach(b=>{b.disabled=!ok;b.style.opacity=ok?'':'.4'});
-  $('retakeLeft').textContent=pickMode?'':cfg.maxRetake?(ok?`다시 찍기 ${retakesLeft}번 남음`:'다시 찍기 횟수를 모두 사용했어요'):'';
+  $('retakeLeft').textContent=pickMode||phoneMode?'':cfg.maxRetake?(ok?`다시 찍기 ${retakesLeft}번 남음`:'다시 찍기 횟수를 모두 사용했어요'):'';
   armReturn();
 }
 function armReturn(){
@@ -1885,11 +1945,11 @@ function goHome(){
     stat('sessions');teamFinish('완료');
     recentAdd({blob:resultBlob,page:L.page,cut:!!L.cut,name:LAYOUTS[L.key].name,t:Date.now()});
     if(cfg.autoSave&&!saved)saveResult(true);
-    if(cfg.autoPrint&&!printed)printResult();
+    if(cfg.autoPrint&&!printed&&!phoneMode)printResult(); // 손님이 보낸 사진은 저절로 인쇄하지 않아요
     // 인쇄 QR을 쓰면 손님이 나중에 찍어도 열리도록 완료 시 항상 업로드
     if(sess&&sess.url&&sess.final===resultBlob&&cfg.printQr)uploadSession(sess);
   }
-  resultBlob=null;pool=[];closeFrame();$('qrModal').classList.remove('on');$('mailModal').classList.remove('on');
+  resultBlob=null;pool=[];phoneMode=false;inboxStop();closeFrame();$('qrModal').classList.remove('on');$('mailModal').classList.remove('on');
   show('live');$('controls').style.display='flex';$('gear').style.display='';
   if(guestFrame){guestFrame=null;syncFrameChip();L=makeLayout(cfg.layout);renderLayoutBtns()}
   drawStageOverlay(0);
@@ -1897,6 +1957,128 @@ function goHome(){
 }
 $('againBtn').onclick=goHome;
 $('printBtn').onclick=()=>{printResult();armReturn()};
+
+// ---------- 휴대폰·파일 사진 인쇄 ----------
+// 손님 휴대폰(send.html) → Cloudinary의 PREFIX/in/<코드>/1, 2, … → 부스가 번호 차례로 받아 와요
+// (무료 업로드 설정으로는 목록을 볼 수 없어서, 다음 번호가 생겼는지 몇 초마다 확인해요)
+const IN_MAX=10;
+let inbox=null,phoneMode=false,inIdleT=null;
+function phoneReady(){return cfg.upProvider==='cloudinary'&&!!cfg.cldCloud&&!!cfg.cldPreset&&/^https?:\/\/\S+$/.test(cfg.viewerUrl||'')}
+function syncSendBtn(){$('sendBtn').hidden=!(cfg.sendBtn!==false&&(phoneReady()||DEMO))}
+function sendPageURL(code){
+  const base=phoneReady()?cfg.viewerUrl.trim().replace(/[?#].*$/,'').replace(/[^/]*$/,''):new URL('../',location.href).href;
+  const q=new URLSearchParams({s:code,c:cfg.cldCloud||'demo',p:cfg.cldPreset||'demo',f:PREFIX});
+  return base+'send.html#'+q.toString();
+}
+// 받은 사진 → 캔버스 (휴대폰 사진의 회전 정보 반영, 긴 쪽 2400px까지)
+async function photoCanvas(blob){
+  const bm=await createImageBitmap(blob,{imageOrientation:'from-image'});
+  const k=Math.min(1,2400/Math.max(bm.width,bm.height)),c=document.createElement('canvas');
+  c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bm,0,0,c.width,c.height);
+  if(bm.close)bm.close();return c;
+}
+function inboxStop(){if(inbox)inbox.dead=true;inbox=null;clearTimeout(inIdleT)}
+// 3분 동안 아무 일이 없으면 처음 화면으로
+function armInIdle(){clearTimeout(inIdleT);inIdleT=setTimeout(()=>{if($('inbox').classList.contains('active')||$('plain').classList.contains('active'))inboxHome()},180000)}
+function inboxHome(){if(team){stat('sessions');teamFinish('완료')}phoneMode=false;goHome()}
+function openInbox(files){
+  if(busy)return;
+  inboxStop();clearInterval(returnTimer);
+  const qr=!files&&(phoneReady()||DEMO);
+  inbox={code:newSid(),photos:[],next:1,live:qr&&!DEMO};
+  $('inQrBox').hidden=!qr;
+  if(qr){const c=$('inQr'),x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);drawQR(x,sendPageURL(inbox.code),30,30,c.width-60)}
+  show('inbox');renderInbox();armInIdle();
+  if(files)addFiles(files);
+  else if(DEMO)demoInbox(inbox);
+  else pollInbox(inbox);
+}
+async function addFiles(files){
+  const ib=inbox;if(!ib)return;
+  for(const f of Array.from(files).filter(f=>/^image\//.test(f.type))){
+    if(ib.photos.length>=IN_MAX){toast('사진은 '+IN_MAX+'장까지 넣을 수 있어요');break}
+    try{const c=await photoCanvas(f);if(ib.dead)return;ib.photos.push(c);renderInbox()}catch(e){toast('이 사진은 열지 못했어요: '+f.name)}
+  }
+}
+async function pollInbox(ib){
+  while(!ib.dead&&ib.next<=IN_MAX){
+    let got=false;
+    try{
+      const u='https://res.cloudinary.com/'+encodeURIComponent(cfg.cldCloud)+'/image/upload/'+PREFIX+'/in/'+ib.code+'/'+ib.next+'.jpg?t='+Date.now();
+      const r=await fetch(u,{cache:'no-store'});
+      if(r.ok){const c=await photoCanvas(await r.blob());if(ib.dead)return;ib.photos.push(c);ib.next++;got=true;renderInbox();armInIdle()}
+    }catch(e){}
+    if(!got)await sleep(2500);
+  }
+}
+// 데모: 진짜로 받지 않고 그림 사진이 몇 초 뒤에 하나씩 들어와요 (가로·세로 섞어서)
+async function demoInbox(ib){
+  const sizes=[[1600,1200],[1200,1600],[1600,1200]];
+  for(let i=0;i<sizes.length;i++){
+    await sleep(2500);if(ib.dead)return;
+    const [w,h]=sizes[i],c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');
+    const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,['#cfe6f7','#f6e0d6','#dcefd8'][i]);g.addColorStop(1,['#9cc4e4','#e7bfae','#b5d9ad'][i]);x.fillStyle=g;x.fillRect(0,0,w,h);
+    const u=Math.min(w,h)*.11;
+    drawPerson(x,w*.38,h*.5,u,Object.assign({},PEOPLE[(i*2)%PEOPLE.length],{happy:i===1}));drawPerson(x,w*.62,h*.52,u,Object.assign({},PEOPLE[(i*2+1)%PEOPLE.length],{open:i!==1}));
+    ib.photos.push(c);renderInbox();
+  }
+}
+function renderInbox(){
+  const ib=inbox;if(!ib)return;const n=ib.photos.length,box=$('inPool');box.innerHTML='';
+  ib.photos.forEach((c,i)=>{const b=document.createElement('button');b.className='pt';b.setAttribute('aria-label',(i+1)+'번 사진 빼기');
+    const film=document.createElement('span');film.className='film';const t=document.createElement('canvas');const h=200;t.height=h;t.width=Math.round(h*c.width/c.height);t.getContext('2d').drawImage(c,0,0,t.width,h);film.appendChild(t);b.appendChild(film);
+    const no=document.createElement('span');no.className='fno';no.textContent=(i+1)+' · 누르면 빼요';b.appendChild(no);
+    b.onclick=()=>{ib.photos.splice(i,1);renderInbox();armInIdle()};box.appendChild(b)});
+  if(!n){const w=document.createElement('div');w.className='wait';w.textContent=$('inQrBox').hidden?'사진을 넣는 중이에요…':'휴대폰에서 보낸 사진이 여기에 나타나요';box.appendChild(w)}
+  $('inTitle').textContent=n?n+'장 받았어요':'사진을 기다리고 있어요';
+  $('inNote').textContent=(n&&!$('inQrBox').hidden?'더 보내도 돼요. ':'')+'프레임에 넣으면 지금 고른 '+LAYOUTS[L.key].name+'('+L.shots+'칸)에 들어가요'+(n>L.shots?'. 넣을 '+L.shots+'장을 다음 화면에서 골라요':n&&n<L.shots?'. 모자란 칸은 받은 사진이 한 번 더 들어가요':'');
+  $('inFrame').disabled=$('inPlain').disabled=!n;
+}
+$('sendBtn').onclick=()=>openInbox();
+$('inBack').onclick=()=>{inboxStop();phoneMode=false;goHome()};
+$('fileIn').onclick=()=>$('fileInput').click();
+$('fileInput').onchange=e=>{const f=e.target.files;if(!f||!f.length)return;closeSettings();openInbox(Array.from(f));e.target.value=''};
+$('inFrame').onclick=async()=>{
+  if(!inbox||!inbox.photos.length||busy)return;const ph=inbox.photos.slice();clearTimeout(inIdleT);
+  if(!team){teamStart();team.mode='phone'}phoneMode=true;retakesLeft=0;
+  if(ph.length>L.shots){pool=ph;shots=[];showPick()}
+  else{pool=[];shots=Array.from({length:L.shots},(_,i)=>ph[i%ph.length]);await compose();showReview()}
+};
+// ---- 사진 그대로 인쇄: 한 장에 사진 하나, 4x6에 꽉 차게 (가로 사진은 가로로) ----
+let plSheets=[],plN=1;
+function plainSheet(c){const land=c.width>c.height,W=land?1800:1200,H=land?1200:1800,o=document.createElement('canvas');o.width=W;o.height=H;
+  const x=o.getContext('2d');x.imageSmoothingQuality='high';drawCover(x,c,0,0,W,H);return {c:o,land,on:true}}
+$('inPlain').onclick=()=>{
+  if(!inbox||!inbox.photos.length)return;
+  if(!team){teamStart();team.mode='phone'}phoneMode=true;
+  plSheets=inbox.photos.map(plainSheet);plN=1;show('plain');renderPlain();armInIdle();
+};
+function renderPlain(){
+  const box=$('plPool');box.innerHTML='';
+  plSheets.forEach((p,i)=>{const b=document.createElement('button');b.className='pt'+(p.on?' on':'');
+    const film=document.createElement('span');film.className='film';const t=document.createElement('canvas');const h=200;t.height=h;t.width=Math.round(h*p.c.width/p.c.height);t.getContext('2d').drawImage(p.c,0,0,t.width,h);film.appendChild(t);b.appendChild(film);
+    const no=document.createElement('span');no.className='fno';no.textContent=(i+1)+(p.land?' · 가로':' · 세로');b.appendChild(no);
+    const mark=document.createElement('span');mark.className='mark';if(p.on)mark.innerHTML='<svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="'+RING+'"/></svg>';b.appendChild(mark);
+    if(!p.on)t.style.opacity='.35';
+    b.onclick=()=>{p.on=!p.on;renderPlain();armInIdle()};box.appendChild(b)});
+  const k=plSheets.filter(p=>p.on).length;
+  $('plTitle').textContent=k?k+'장 골랐어요':'인쇄할 사진을 골라 주세요';
+  $('plPrint').textContent=k?'인쇄 '+(k*plN)+'장':'인쇄';$('plPrint').disabled=!k;
+  $('plMinus').disabled=plN<=1;$('plPlus').disabled=plN>=3;
+}
+$('plMinus').onclick=()=>{plN=Math.max(1,plN-1);renderPlain();armInIdle()};
+$('plPlus').onclick=()=>{plN=Math.min(3,plN+1);renderPlain();armInIdle()};
+$('plBackIn').onclick=()=>{show('inbox');renderInbox();armInIdle()};
+$('plPrint').onclick=async()=>{
+  const sel=plSheets.filter(p=>p.on);if(!sel.length)return;$('plPrint').disabled=true;
+  for(const p of sel){
+    const b=await new Promise(r=>p.c.toBlob(r,'image/jpeg',0.95)),page=p.land?'6in 4in':'4in 6in',url=URL.createObjectURL(b);
+    printBlobURL(url,page,plN);setTimeout(()=>URL.revokeObjectURL(url),120000);
+    recentAdd({blob:b,page,cut:false,name:'휴대폰·파일 사진',t:Date.now()});
+  }
+  sel.forEach(p=>p.on=false);renderPlain();armInIdle();
+};
+$('plDone').onclick=inboxHome;
 
 function stamp(){const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`}
 async function saveResult(silent){
@@ -1941,7 +2123,7 @@ function teamFinish(kind){
   if(!team)return;const s=kind==='취소'?null:sess,t=team;team=null; // 취소면 이전 팀 결과를 쓰지 않음
   logAdd({kind,t0:t.t0,t1:Date.now(),sec:Math.round((Date.now()-t.t0)/1000),
     layout:s&&s.lay?LAYOUTS[s.lay.key].name:LAYOUTS[L.key].name,frame:frameLabel(s&&s.lay?s.lay.key:L.key),filter:s?s.filter:'none',
-    mode:t.mode==='pick'?'골라내기':'다시 찍기',shots:s?s.raws.length:0,retakes:t.retakes,prints:t.prints,qr:t.qr,mail:t.mail,video:!!(s&&s.video),beauty:cfg.beauty>0});
+    mode:t.mode==='phone'?'휴대폰·파일 사진':t.mode==='pick'?'골라내기':'다시 찍기',shots:s?s.raws.length:0,retakes:t.retakes,prints:t.prints,qr:t.qr,mail:t.mail,video:!!(s&&s.video),beauty:cfg.beauty>0});
 }
 let flushing=false;
 async function flushQueue(){
@@ -2582,7 +2764,7 @@ function openSettings(){
   renderStats();$('sPin').value=cfg.pin||'';syncOverlayInfo();
   {const sel=$('sBaseStyle');sel.innerHTML='<option value="">없음 (프레임 색만)</option>'+FCATS.map(([c,cn])=>'<optgroup label="'+cn+'">'+Object.entries(STYLES).filter(([k])=>catOf(k)===c).map(([k,v])=>'<option value="'+k+'">'+v.name+'</option>').join('')+'</optgroup>').join('');sel.value=cfg.baseStyle||''}
   $('sRes').value=cfg.res;$('sCount').value=cfg.count;$('sGap').value=cfg.gap;$('sMirror').checked=cfg.mirror;
-  $('sTitle').value=cfg.title;$('sDate').checked=cfg.showDate;$('sAutoSave').checked=cfg.autoSave;$('sAutoPrint').checked=cfg.autoPrint;
+  $('sTitle').value=cfg.title;$('sDate').checked=cfg.showDate;$('sAutoSave').checked=cfg.autoSave;$('sAutoPrint').checked=cfg.autoPrint;$('sSendBtn').checked=cfg.sendBtn!==false;
   $('sSaveRaw').checked=cfg.saveRaw;$('sReturn').value=cfg.ret;$('sMaxRetake').value=cfg.maxRetake;$('sMode').value=cfg.mode;$('sPickCount').value=cfg.pickCount;
   $('sUp').value=cfg.upProvider;$('sIbbKey').value=cfg.ibbKey;$('sIbbExpire').value=cfg.ibbExpire;
   $('sCldCloud').value=cfg.cldCloud;$('sCldPreset').value=cfg.cldPreset;
@@ -2596,10 +2778,10 @@ function closeSettings(){
   const prevRes=cfg.res,prevCam=cfg.deviceId;
   cfg.res=$('sRes').value;cfg.count=Math.max(1,+$('sCount').value||3);cfg.gap=Math.max(0,+$('sGap').value||0);
   cfg.mirror=$('sMirror').checked;cfg.title=$('sTitle').value;cfg.showDate=$('sDate').checked;cfg.autoSave=$('sAutoSave').checked;
-  cfg.autoPrint=$('sAutoPrint').checked;cfg.saveRaw=$('sSaveRaw').checked;cfg.video=$('sVideo').checked;cfg.lite=$('sLite').value;cfg.beauty=+$('sBeauty').value||0;cfg.opsMode=$('sOps').value;setTimeout(syncOps,0);prepClipTrack();cfg.ret=Math.max(0,+$('sReturn').value||0);cfg.maxRetake=Math.max(0,+$('sMaxRetake').value||0);cfg.mode=$('sMode').value;cfg.pickCount=Math.min(12,Math.max(2,+$('sPickCount').value||8));readUploadFields();
+  cfg.autoPrint=$('sAutoPrint').checked;cfg.sendBtn=$('sSendBtn').checked;cfg.saveRaw=$('sSaveRaw').checked;cfg.video=$('sVideo').checked;cfg.lite=$('sLite').value;cfg.beauty=+$('sBeauty').value||0;cfg.opsMode=$('sOps').value;setTimeout(syncOps,0);prepClipTrack();cfg.ret=Math.max(0,+$('sReturn').value||0);cfg.maxRetake=Math.max(0,+$('sMaxRetake').value||0);cfg.mode=$('sMode').value;cfg.pickCount=Math.min(12,Math.max(2,+$('sPickCount').value||8));readUploadFields();
   if($('sCam').value)cfg.deviceId=$('sCam').value;
   const pin=$('sPin').value.trim();if(/^[0-9]{4,8}$/.test(pin))cfg.pin=pin;else toast('비밀번호는 숫자 4~8자리여야 해요. 이전 비밀번호를 그대로 둘게요');
-  saveCfg();applyMirror();$('settings').classList.remove('on');
+  saveCfg();applyMirror();$('settings').classList.remove('on');syncSendBtn();
   if(cfg.res!==prevRes||cfg.deviceId!==prevCam)startCamera();
 }
 $('closeSettings').onclick=closeSettings;
@@ -2651,9 +2833,11 @@ addEventListener('keydown',e=>{
   if(!go)return;e.preventDefault();
   if($('live').classList.contains('active'))startSession();
   else if($('pick').classList.contains('active')){if(!picks.includes(-1))finishPick()}
+  else if($('inbox').classList.contains('active')||$('plain').classList.contains('active'))return;
   else if(!busy)goHome();
 });
 addEventListener('contextmenu',e=>e.preventDefault());
+syncSendBtn();
 
 // ---------- 기타 ----------
 function applyMirror(){video.classList.toggle('mirror',cfg.mirror)}
