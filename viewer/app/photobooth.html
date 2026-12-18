@@ -721,6 +721,10 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
         <div class="stats" id="stats"></div>
         <div class="set"><span class="lab">자세한 통계<small>시간대별 팀 수, 인기 레이아웃·프레임, 인쇄·QR. CSV로 내려받을 수도 있어요</small></span><span class="btns"><button id="statsOpen" class="main">보기</button></span></div>
         <div class="set"><span class="lab">통계 초기화<small>위 숫자만 0으로 (자세한 기록은 통계 창에서 따로 지워요)</small></span><span class="btns"><button id="statsReset">초기화</button></span></div>
+        <h3>설정 옮기기</h3>
+        <div class="set"><span class="lab">설정 내보내기<small>설정, 비밀번호, 프레임 이미지, 남은 용지·잉크, 통계를 파일 하나로 저장해요</small></span><span class="btns"><button id="cfgExport" class="main">내보내기</button></span></div>
+        <div class="set"><span class="lab">설정 가져오기<small>내보낸 파일을 고르면 이 기기에 그대로 넣고 다시 켜요. 카메라와 저장 폴더는 이 기기 것을 그대로 써요</small></span><span class="btns"><button id="cfgImport">파일 고르기</button></span></div>
+        <input type="file" id="cfgFile" accept=".json,application/json" hidden>
         <h3>보안</h3>
         <label class="set"><span class="lab">설정 비밀번호<small>숫자 4~8자리</small></span><input type="text" id="sPin" inputmode="numeric" maxlength="8" autocomplete="off"></label>
 
@@ -2729,6 +2733,29 @@ function stat(k,n=1){
   if(team&&(k==='prints'||k==='qr'||k==='mail'))team[k]+=n;
   else if(k==='prints'&&!team)logAdd({kind:'다시 인쇄',t0:Date.now(),t1:Date.now(),sec:0,layout:'',frame:'',filter:'',mode:'',shots:0,retakes:0,prints:n,qr:0,mail:0,video:false,beauty:false});
   const st=statsLoad();st.today[k]+=n;st.total[k]+=n;try{localStorage.setItem('pb_stats',JSON.stringify(st))}catch(e){}}
+// ---------- 설정 옮기기 ----------
+const blobToData=b=>new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.onerror=()=>r(null);fr.readAsDataURL(b)});
+async function cfgExportData(){
+  const ls={};for(const k of ['pb_cfg','pb_stats','pb_supply','pb_supply2']){const v=localStorage.getItem(k);if(v!==null)ls[k]=v}
+  const ov={};for(const k of Object.keys(LAYOUTS)){const b=await idbGet('overlay_'+k);if(b){const d=await blobToData(b);if(d)ov[k]=d}}
+  return {kind:'photobooth-settings',v:1,at:new Date().toISOString(),ls,overlays:ov};
+}
+async function cfgImportData(o){
+  if(!o||o.kind!=='photobooth-settings'||!o.ls)throw new Error('포토부스 설정 파일이 아니에요');
+  const keep={deviceId:cfg.deviceId}; // 카메라는 기기마다 달라요
+  for(const [k,v] of Object.entries(o.ls)){if(!/^pb_(cfg|stats|supply2?)$/.test(k))continue;
+    if(k==='pb_cfg'){const c=JSON.parse(v);Object.assign(c,keep);localStorage.setItem(k,JSON.stringify(c))}else localStorage.setItem(k,v)}
+  for(const k of Object.keys(LAYOUTS)){const d=o.overlays&&o.overlays[k];await idbSet('overlay_'+k,d?await (await fetch(d)).blob():null)}
+}
+$('cfgExport').onclick=async()=>{const o=await cfgExportData();
+  toast(await saveBlob(new Blob([JSON.stringify(o)],{type:'application/json'}),'포토부스_설정_'+stamp()+'.json'))};
+$('cfgImport').onclick=()=>$('cfgFile').click();
+$('cfgFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  let o;try{o=JSON.parse(await f.text())}catch(err){toast('파일을 읽지 못했어요');return}
+  if(!o||o.kind!=='photobooth-settings'){toast('포토부스 설정 파일이 아니에요');return}
+  if(!confirm('이 기기의 설정을 파일('+(o.at||'').slice(0,10)+')의 설정으로 바꾸고 다시 켤까요?\n지금 설정, 프레임 이미지, 용지·잉크 수, 통계가 바뀌어요.'))return;
+  try{await cfgImportData(o);toast('설정을 가져왔어요. 다시 켜요');setTimeout(()=>location.reload(),900)}catch(err){toast('가져오지 못했어요: '+err.message)}};
+
 async function renderStats(){
   const st=statsLoad(),q=await queueCount(),t=st.today,a=st.total;
   $('stats').innerHTML='오늘: 촬영 '+t.sessions+'팀, 인쇄 '+t.prints+'장, QR '+t.qr+'번, 이메일 '+t.mail+'통<br>누적: 촬영 '+a.sessions+'팀, 인쇄 '+a.prints+'장, QR '+a.qr+'번, 이메일 '+a.mail+'통'+
