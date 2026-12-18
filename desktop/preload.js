@@ -8,5 +8,9 @@ contextBridge.exposeInMainWorld('pbNative', {
   printerName: () => ipcRenderer.invoke('pb:printerName'),
   printers: () => ipcRenderer.invoke('pb:printers'),                   // 고른 프린터 이름들 (1~2대)
   pickPrinter: () => ipcRenderer.invoke('pb:pickPrinter'),             // 프린터 고르기 창 → 고른 이름들
-  print: (page, slot) => ipcRenderer.invoke('pb:print', page, slot)    // 인쇄 창 없이 slot번째 프린터로 인쇄 → {ok,error}
+  print: (page, slot) => ipcRenderer.invoke('pb:print', page, slot),   // 인쇄 창 없이 slot번째 프린터로 인쇄 → {ok,error}
+  appInfo: () => ipcRenderer.invoke('pb:appInfo'),                     // {version, update:{status,version}, autoStart}
+  setAutoStart: on => ipcRenderer.invoke('pb:setAutoStart', on),       // 컴퓨터를 켜면 자동으로 켜기
+  installUpdate: () => ipcRenderer.invoke('pb:installUpdate'),         // 받아 둔 새 버전으로 지금 다시 켜기
+  onUpdate: cb => ipcRenderer.on('pb:update', (e, s) => cb(s))         // 업데이트 상태가 바뀔 때
 });

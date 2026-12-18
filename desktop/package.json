@@ -1,7 +1,7 @@
 {
   "name": "picbox-desktop",
   "productName": "픽박스",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "픽박스 윈도우 프로그램 (viewer/app/photobooth.html을 감싸요)",
   "main": "main.js",
   "private": true,
@@ -9,7 +9,7 @@
     "bundle": "node scripts/bundle.js",
     "start": "npm run bundle && electron . --windowed",
     "demo": "npm run bundle && electron . --windowed --demo",
-    "dist": "npm run bundle && electron-builder --win nsis"
+    "dist": "npm run bundle && electron-builder --win nsis --publish never"
   },
   "build": {
     "appId": "io.github.picbox.desktop",
@@ -31,13 +31,26 @@
     "nsis": {
       "oneClick": true,
       "perMachine": false,
-      "createDesktopShortcut": true,
+      "createDesktopShortcut": "always",
       "shortcutName": "픽박스",
-      "runAfterFinish": true
-    }
+      "runAfterFinish": true,
+      "createStartMenuShortcut": true,
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "seojin0330",
+        "repo": "picbox",
+        "releaseType": "release"
+      }
+    ]
   },
   "devDependencies": {
     "electron": "45.8.2",
     "electron-builder": "26.18.0"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11"
   }
 }

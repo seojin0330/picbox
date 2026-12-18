@@ -3,6 +3,7 @@
 //   (늘 같은 곳에서 켜야 설정·통계·못 올린 사진 목록이 섞이지 않아요. 인터넷이 없으면 전에 받은 걸로 켜요)
 // - 인쇄 창 없이 고른 프린터로 바로 인쇄, 프린터 고르기 창, 아무 폴더(USB 포함)에 바로 저장
 // - 전체 화면(키오스크), 화면 꺼짐 막기. 끄기: Alt+F4 또는 설정의 "끝내기"
+// - 컴퓨터를 켜면 자동으로 켜기 (설정에서 끄기), 프로그램 자동 업데이트 (켤 때 한 번 확인 → 뒤에서 바뀐 부분만 받기 → 다음에 켤 때 바뀜)
 //
 // 실행 옵션: --windowed (창 모드, 시험용)  --demo (그림 카메라, 업로드 안 함)
 const { app, BrowserWindow, ipcMain, dialog, powerSaveBlocker, session } = require('electron');
@@ -22,6 +23,26 @@ if (process.env.PB_TEST_USERDATA) app.setPath('userData', process.env.PB_TEST_US
 if (!app.requestSingleInstanceLock()) { app.quit(); }
 
 let win = null;
+// 자동 업데이트: 설치한 프로그램에서만 (시험 실행·데모에서는 안 함)
+let autoUpdater = null, updateState = { status: 'idle', version: '' };
+try { if (app.isPackaged && (!DEMO || process.env.PB_TEST_UPDATE)) ({ autoUpdater } = require('electron-updater')); } catch (e) { autoUpdater = null; }
+function sendUpdate() { if (win && !win.isDestroyed()) win.webContents.send('pb:update', updateState); }
+function checkUpdates() {
+  if (!autoUpdater) { updateState = { status: 'off', version: '' }; return; }
+  // 업데이트 기록: userData의 update-log.txt (문제가 생기면 이걸 보면 돼요)
+  const logFile = path.join(userDir(), 'update-log.txt');
+  const log = (...x) => { try { fs.appendFileSync(logFile, new Date().toISOString() + ' ' + x.join(' ') + '\n'); } catch (e) {} };
+  autoUpdater.logger = { info: log, warn: log, error: log, debug: () => {} };
+  if (process.env.PB_TEST_FEED) autoUpdater.setFeedURL({ provider: 'generic', url: process.env.PB_TEST_FEED }); // 시험용
+  autoUpdater.autoDownload = true;          // 바뀐 부분만 받아요 (blockmap)
+  autoUpdater.autoInstallOnAppQuit = true;  // 다음에 끌 때 조용히 바뀌어요. 촬영 중에 갑자기 다시 켜지지 않게
+  autoUpdater.on('checking-for-update', () => { updateState = { status: 'checking', version: '' }; sendUpdate(); });
+  autoUpdater.on('update-not-available', () => { updateState = { status: 'latest', version: '' }; sendUpdate(); });
+  autoUpdater.on('update-available', i => { updateState = { status: 'downloading', version: i.version }; sendUpdate(); });
+  autoUpdater.on('update-downloaded', i => { updateState = { status: 'ready', version: i.version }; sendUpdate(); });
+  autoUpdater.on('error', e => { updateState = { status: 'error', version: '', error: String(e && e.message || e).slice(0, 200) }; sendUpdate(); });
+  autoUpdater.checkForUpdates().catch(() => {});
+}
 const userDir = () => app.getPath('userData');
 const appDir = () => path.join(userDir(), 'app');
 const bundledDir = () => path.join(__dirname, 'bundled');
@@ -130,6 +151,10 @@ ipcMain.handle('pb:pickFolder', async () => {
 });
 ipcMain.handle('pb:resetFolder', () => { delete settings.folder; saveSettings(settings); return currentFolder().folder; });
 ipcMain.handle('pb:printers', () => printersOf());
+// 프로그램 정보·자동 실행·업데이트
+ipcMain.handle('pb:appInfo', () => ({ version: app.getVersion(), update: updateState, autoStart: app.isPackaged ? app.getLoginItemSettings().openAtLogin : !!settings.autoStart }));
+ipcMain.handle('pb:setAutoStart', (e, on) => { settings.autoStart = !!on; saveSettings(settings); if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on }); return !!on; });
+ipcMain.handle('pb:installUpdate', () => { if (autoUpdater && updateState.status === 'ready') { setImmediate(() => autoUpdater.quitAndInstall(true, true)); return true; } return false; });
 ipcMain.handle('pb:printerName', () => printersOf().join(', ')); // 예전 포토부스 페이지용
 ipcMain.handle('pb:pickPrinter', () => choosePrinter(false));
 ipcMain.handle('pb:print', async (e, page, slot) => {
@@ -148,6 +173,8 @@ ipcMain.handle('pb:print', async (e, page, slot) => {
 async function start() {
   settings = loadSettings();
   copyBundledIfEmpty();
+  // 컴퓨터를 켜면 자동으로 켜기: 포토부스 설정 → 운영에서 켜요 (처음엔 꺼져 있어요)
+  if (app.isPackaged && settings.autoStart !== undefined) app.setLoginItemSettings({ openAtLogin: !!settings.autoStart });
   win = new BrowserWindow({
     width: 1280, height: 800, show: false, backgroundColor: '#111114', autoHideMenuBar: true, title: '포토부스',
     kiosk: !WINDOWED, fullscreen: !WINDOWED,
@@ -188,6 +215,7 @@ async function start() {
 
   await win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {});
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); // 두 손가락 확대 막기
+  setTimeout(checkUpdates, 20000); // 포토부스가 다 켜지고 나서 한 번만 확인
 }
 
 let blocker = null;
