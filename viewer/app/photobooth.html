@@ -1945,11 +1945,16 @@ async function ensureDirPermission(){
 }
 let dirAsked=false;
 addEventListener('pointerdown',()=>{if(dirHandle&&!dirAsked){dirAsked=true;ensureDirPermission()}},true);
+// 윈도우 프로그램에서는 폴더를 한 번 고르면 다시 켜도 그대로예요
+const NATIVE=window.pbNative||null;
+async function nativeDirLabel(){if(!NATIVE)return;try{const f=await NATIVE.folderInfo();$('dirName').textContent=f.missing?f.chosen+' 를 찾지 못해서 문서\\포토부스이미지에 저장 중이에요 (USB를 확인해 주세요)':f.isDefault?'문서\\포토부스이미지 (묻지 않고 바로 저장)':f.folder+' 에 저장해요'}catch(e){}}
 $('pickDir').onclick=async()=>{
+  if(NATIVE){await NATIVE.pickFolder();nativeDirLabel();return}
   if(!window.showDirectoryPicker){toast('이 브라우저는 폴더 선택을 지원하지 않아요 (크롬/엣지 사용)');return}
   try{dirHandle=await window.showDirectoryPicker({mode:'readwrite'});dirAsked=true;await idbSet('dir',dirHandle);dirLabel(await dirState())}catch(e){}
 };
 async function saveBlob(blob,name){
+  if(NATIVE){try{const r=await NATIVE.save(name,await blob.arrayBuffer());nativeDirLabel();return r.msg}catch(e){return '저장하지 못했어요: '+(e.message||e)}}
   if(dirHandle){
     try{
       if(await dirHandle.queryPermission({mode:'readwrite'})==='granted'){
@@ -2154,7 +2159,8 @@ function supplyFill(which){const o=supplyLoad();if(which==='paper')o.paper=cfg.p
 function syncSupplyUI(){const o=supplyLoad();if($('supPaper'))$('supPaper').textContent=o.paper+'장 / '+cfg.paperCap+'장';if($('supInk'))$('supInk').textContent=o.ink+'장 / '+cfg.inkCap+'장'}
 $('supPaperFill').onclick=()=>{cfg.paperCap=Math.min(100,Math.max(1,+$('sPaperCap').value||cfg.paperCap));supplyFill('paper')};
 // 프린터 바꾸기: 사진 폴더에 신호 파일을 저장하면, 켤 때 같이 실행된 도우미(setup-chrome.ps1 -Watch)가 고르기 창을 띄우고 포토부스를 다시 켜요
-$('prnPick').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['printer'],{type:'text/plain'}));a.download='pb-printer-change.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+async function nativePrnLabel(){if(!NATIVE)return;try{const n=await NATIVE.printerName();$('prnHint').textContent=n?'지금 프린터: '+n:'아직 안 골랐어요. 프린터 바꾸기를 눌러 골라 주세요'}catch(e){}}
+$('prnPick').onclick=async()=>{if(NATIVE){await NATIVE.pickPrinter();nativePrnLabel();return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['printer'],{type:'text/plain'}));a.download='pb-printer-change.txt';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
   $('prnHint').textContent='프린터 고르기 창을 여는 중이에요…';
   setTimeout(()=>{$('prnHint').textContent='창이 안 뜨면: Alt+F4로 끄고 start_photobooth.bat으로 다시 켜면 처음에 고를 수 있어요'},8000)};
 $('supInkFill').onclick=()=>{cfg.inkCap=Math.min(200,Math.max(1,+$('sInkCap').value||cfg.inkCap));supplyFill('ink')};
@@ -2165,7 +2171,7 @@ function printBlobURL(url,page,n){
 #printArea{display:block!important;position:static!important}#printArea img{display:block;width:100vw;height:100vh;object-fit:contain;break-after:page}#printArea img:last-child{break-after:auto}}`;
   const area=$('printArea');area.innerHTML='';
   const imgs=Array.from({length:n},()=>{const im=new Image();im.src=url;area.appendChild(im);return im});
-  Promise.all(imgs.map(im=>im.decode().catch(()=>{}))).then(()=>setTimeout(()=>window.print(),100));
+  Promise.all(imgs.map(im=>im.decode().catch(()=>{}))).then(()=>setTimeout(()=>{if(NATIVE)NATIVE.print(page).then(r=>{if(r&&!r.ok)toast('인쇄하지 못했어요: '+r.error+' (설정 → 인쇄 → 프린터 바꾸기)')});else window.print()},100));
 }
 
 let pqUntil=0,pqTimer=null;
@@ -2607,7 +2613,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
   try{['Do Hyeon','Nanum Pen Script','Black Han Sans','Gaegu'].forEach(n=>document.fonts.load('40px "'+n+'"'))}catch(e){}
   for(const k of Object.keys(LAYOUTS)){const b=await idbGet('overlay_'+k);if(b)await loadOverlay(k,b)}
   setTimeout(flushQueue,5000);refreshOpsQueue();drawStageOverlay(0);
-  dirHandle=await idbGet('dir')||null;if(dirHandle)dirLabel(await dirState());
+  if(NATIVE){nativeDirLabel();nativePrnLabel()}else{dirHandle=await idbGet('dir')||null;if(dirHandle)dirLabel(await dirState())}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){camMsg('이 브라우저는 카메라를 지원하지 않아요. 크롬이나 엣지로 열어 주세요.');return}
   startCamera();
 })();
