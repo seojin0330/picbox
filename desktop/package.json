@@ -1,7 +1,7 @@
 {
   "name": "picbox-desktop",
   "productName": "픽박스",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "픽박스 윈도우 프로그램 (viewer/app/photobooth.html을 감싸요)",
   "main": "main.js",
   "private": true,
@@ -16,17 +16,20 @@
     "productName": "픽박스",
     "artifactName": "picbox-setup-${version}.${ext}",
     "directories": {
-      "output": "dist"
+      "output": "dist",
+      "buildResources": "build"
     },
     "files": [
       "main.js",
       "preload.js",
       "windows/**",
       "bundled/**",
-      "package.json"
+      "package.json",
+      "build/icon.png"
     ],
     "win": {
-      "target": "nsis"
+      "target": "nsis",
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": true,
@@ -35,7 +38,9 @@
       "shortcutName": "픽박스",
       "runAfterFinish": true,
       "createStartMenuShortcut": true,
-      "deleteAppDataOnUninstall": false
+      "deleteAppDataOnUninstall": false,
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico"
     },
     "publish": [
       {

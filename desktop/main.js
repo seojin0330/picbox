@@ -46,6 +46,7 @@ function checkUpdates() {
 const userDir = () => app.getPath('userData');
 const appDir = () => path.join(userDir(), 'app');
 const bundledDir = () => path.join(__dirname, 'bundled');
+const ICON = path.join(__dirname, 'build', 'icon.png'); // 창 왼쪽 위·작업 표시줄 아이콘
 
 // ---------- 이 컴퓨터에 남는 설정 (사이트 주소, 프린터, 저장 폴더) ----------
 const settingsFile = () => path.join(userDir(), 'desktop-settings.json');
@@ -96,7 +97,7 @@ async function fetchLatest(site) {
 function smallWindow(file, query, w = 460, h = 420) {
   return new Promise(resolve => {
     const sw = new BrowserWindow({
-      width: w, height: h, useContentSize: true, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true,
+      icon: ICON, width: w, height: h, useContentSize: true, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true,
       autoHideMenuBar: true, title: '포토부스', backgroundColor: '#18181c',
       parent: win && win.isVisible() ? win : undefined, modal: !!(win && win.isVisible()),
       webPreferences: { preload: path.join(__dirname, 'windows', 'small-preload.js'), contextIsolation: true, nodeIntegration: false }
@@ -176,7 +177,7 @@ async function start() {
   // 컴퓨터를 켜면 자동으로 켜기: 포토부스 설정 → 운영에서 켜요 (처음엔 꺼져 있어요)
   if (app.isPackaged && settings.autoStart !== undefined) app.setLoginItemSettings({ openAtLogin: !!settings.autoStart });
   win = new BrowserWindow({
-    width: 1280, height: 800, show: false, backgroundColor: '#111114', autoHideMenuBar: true, title: '포토부스',
+    icon: ICON, width: 1280, height: 800, show: false, backgroundColor: '#111114', autoHideMenuBar: true, title: '포토부스',
     kiosk: !WINDOWED, fullscreen: !WINDOWED,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false }
   });
