@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>휴대폰 사진 미리 보내기 안내판</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Nanum+Pen+Script&family=Gowun+Dodum&display=swap">
+<style>
+/* 부스 옆이나 줄 서는 곳에 붙이는 A4 안내판 (sign.html과 같은 모양). 이 페이지를 열고 인쇄하면 돼요 */
+@page{size:A4 portrait;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;background:#e9e9ec}
+body{word-break:keep-all;font-family:"Gowun Dodum","Malgun Gothic",sans-serif;color:#17171b;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.sheet{width:210mm;height:297mm;margin:0 auto;background:#fff;padding:20mm 18mm 16mm;display:flex;flex-direction:column;position:relative;overflow:hidden}
+@media screen{.sheet{margin:16px auto;box-shadow:0 6px 24px #0002}}
+@media print{html,body{background:#fff}.tip{display:none}}
+h1{font-family:"Do Hyeon",sans-serif;font-weight:400;font-size:24mm;line-height:1.05;margin:0;letter-spacing:-.5mm}
+h1 em{font-style:normal;position:relative;display:inline-block}
+/* 빨간 마커로 그은 밑줄 */
+h1 em::after{content:"";position:absolute;left:-2mm;right:-3mm;bottom:-2.6mm;height:6mm;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 12' preserveAspectRatio='none'%3E%3Cpath d='M2 8 C30 3 70 3 98 6' stroke='%23E5322D' stroke-width='4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%;z-index:-1}
+.sub{font-size:6.2mm;margin:8mm 0 0;color:#55555e;line-height:1.5}
+.qr{margin:12mm auto 0;width:112mm;height:112mm;border:1.2mm solid #17171b;border-radius:6mm;padding:7mm;position:relative}
+.qr svg{display:block;width:100%;height:100%}
+.qr .tag{position:absolute;top:-7mm;right:-6mm;background:#E5322D;color:#fff;font-family:"Nanum Pen Script",cursive;font-size:10mm;line-height:1;padding:2mm 5mm 2.6mm;border-radius:3mm;transform:rotate(4deg)}
+ol{margin:12mm 0 0;padding:0;list-style:none;counter-reset:n}
+ol li{counter-increment:n;display:flex;gap:6mm;align-items:baseline;font-size:7mm;line-height:1.45;margin:0 0 5mm}
+ol li::before{content:counter(n);flex:none;width:11mm;height:11mm;border-radius:50%;background:#17171b;color:#fff;font-family:"Do Hyeon",sans-serif;font-size:7mm;display:grid;place-items:center;transform:translateY(1.6mm)}
+ol b{font-family:"Do Hyeon",sans-serif;font-weight:400}
+.foot{margin-top:auto;font-size:5.2mm;color:#55555e;line-height:1.5;border-top:.4mm dashed #c9c9cf;padding-top:6mm}
+.tip{max-width:210mm;margin:16px auto 0;font:14px/1.6 "Malgun Gothic",sans-serif;color:#444;padding:0 4px}
+.tip code{background:#fff;padding:1px 5px;border-radius:4px}
+.err{color:#c62828;font-weight:700}
+</style>
+</head>
+<body>
+<p class="tip" id="tip">이 페이지를 그대로 인쇄하면 돼요 (Ctrl+P, 용지 A4). QR을 찍으면 <code id="url"></code> 이 열려요.</p>
+<div class="sheet">
+  <h1>휴대폰 사진도<br><em>인쇄해 드려요</em></h1>
+  <p class="sub">기다리는 동안 휴대폰에 있는 사진을 미리 보내 두세요.<br>부스에서 프레임에 넣거나 그대로 뽑을 수 있어요.</p>
+  <div class="qr"><span class="tag">미리 보내기</span><div id="qr"></div></div>
+  <ol>
+    <li><span>휴대폰 카메라로 위 QR을 찍어요</span></li>
+    <li><span>사진을 고르고 <b>부스로 보내기</b>를 누르면 <b>번호 6자리</b>가 나와요</span></li>
+    <li><span>부스에서 <b>휴대폰 사진 인쇄 → 미리 보낸 사진</b>을 누르고 번호를 눌러요</span></li>
+  </ol>
+  <p class="foot">보낸 사진은 인쇄와 사진 받기를 위해 행사용 저장 공간에 올라가고, 행사가 끝나면 지워져요. 한 번에 10장까지 보낼 수 있어요.</p>
+</div>
+<script src="app/lib/qrcode.min.js"></script>
+<script>
+'use strict';
+const url=new URL('send.html',location.href).href;
+document.getElementById('url').textContent=url;
+try{const q=qrcode(0,'M');q.addData(url);q.make();document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:8,margin:0,scalable:true})}
+catch(e){document.getElementById('qr').innerHTML='<p class="err">QR을 만들지 못했어요. 인터넷에 올린 사이트에서 이 페이지를 열어 주세요.</p>'}
+if(location.protocol==='file:')document.getElementById('tip').innerHTML='<span class="err">컴퓨터 파일로 열었어요.</span> QR이 이 컴퓨터 안의 파일을 가리켜서 휴대폰에서 열리지 않아요. 인터넷에 올린 사이트 주소의 <code>send-sign.html</code>을 열어 인쇄해 주세요.';
+</script>
+</body>
+</html>
