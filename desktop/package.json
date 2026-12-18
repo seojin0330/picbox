@@ -1,7 +1,7 @@
 {
   "name": "picbox-desktop",
   "productName": "픽박스",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "픽박스 윈도우 프로그램 (viewer/app/photobooth.html을 감싸요)",
   "main": "main.js",
   "private": true,

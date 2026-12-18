@@ -730,6 +730,7 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 
         <div id="appBox" hidden>
         <h3>프로그램</h3>
+        <div class="set" id="appSiteRow" hidden><span class="lab">포토부스 받아 오는 사이트<small id="appSite"></small></span><span class="btns"><button id="appSiteBtn" class="main">사이트 주소 바꾸기</button></span></div>
         <div class="set"><span class="lab">프로그램 버전<small id="appVer"></small></span><span class="btns"><button id="appUpd" class="main" hidden>지금 새 버전으로 다시 켜기</button></span></div>
         <label class="set"><span class="lab">컴퓨터를 켜면 자동으로 켜기<small>행사 태블릿은 켜기만 하면 포토부스가 떠요</small></span><input type="checkbox" id="sAutoStart"></label>
         </div>
@@ -2943,12 +2944,13 @@ syncSendBtn();
 function appUpdLabel(u){u=u||{};const v=u.version;
   return u.status==='off'?'시험 실행이라 업데이트를 확인하지 않아요':u.status==='latest'?'최신 버전이에요':u.status==='downloading'?'새 버전 '+v+'을 뒤에서 받는 중이에요':
     u.status==='ready'?'새 버전 '+v+'을 받아 뒀어요. 다음에 켤 때 바뀌어요':u.status==='error'?'업데이트를 확인하지 못했어요. 인터넷을 확인해 주세요':'새 버전이 있는지 확인하는 중이에요'}
-function showAppInfo(i){$('appVer').textContent='지금 '+i.version+' · '+appUpdLabel(i.update);$('appUpd').hidden=!(i.update&&i.update.status==='ready');$('sAutoStart').checked=!!i.autoStart}
+function showAppInfo(i){if(NATIVE.changeSite){$('appSiteRow').hidden=false;$('appSite').textContent=i.site?i.site+' · 켤 때마다 여기서 최신 포토부스를 받아 와요':'프로그램에 들어 있는 포토부스를 써요'}$('appVer').textContent='지금 '+i.version+' · '+appUpdLabel(i.update);$('appUpd').hidden=!(i.update&&i.update.status==='ready');$('sAutoStart').checked=!!i.autoStart}
 if(NATIVE&&NATIVE.appInfo){
   $('appBox').hidden=false;
   NATIVE.appInfo().then(showAppInfo).catch(()=>{});
   NATIVE.onUpdate(()=>NATIVE.appInfo().then(showAppInfo).catch(()=>{}));
   $('sAutoStart').onchange=e=>NATIVE.setAutoStart(e.target.checked);
+  $('appSiteBtn').onclick=async()=>{if(busy)return;const r=await NATIVE.changeSite();if(r&&r.ok&&!r.same)toast('새 사이트에서 포토부스를 다시 불러와요');else if(r&&r.error)toast(r.error);NATIVE.appInfo().then(showAppInfo).catch(()=>{})};
   $('appUpd').onclick=()=>{if(busy)return;$('appUpd').disabled=true;NATIVE.installUpdate()};
 }
 

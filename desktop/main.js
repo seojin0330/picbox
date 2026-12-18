@@ -66,8 +66,8 @@ function currentFolder() {
 function siteFromConfig(dir) {
   try { const m = fs.readFileSync(path.join(dir, 'config.js'), 'utf8').match(/\{.*\}/); return m ? (JSON.parse(m[0]).site || '') : ''; } catch (e) { return ''; }
 }
-function copyBundledIfEmpty() {
-  if (fs.existsSync(path.join(appDir(), 'photobooth.html'))) return;
+function copyBundledIfEmpty(force) {
+  if (!force && fs.existsSync(path.join(appDir(), 'photobooth.html'))) return;
   for (const [f] of FILES) {
     const from = path.join(bundledDir(), f);
     if (!fs.existsSync(from)) continue;
@@ -109,8 +109,8 @@ function smallWindow(file, query, w = 460, h = 420) {
     sw.loadFile(path.join(__dirname, 'windows', file), { query });
   });
 }
-async function askSite(suggest) {
-  const v = await smallWindow('site.html', { suggest: suggest || '' }, 520, 320);
+async function askSite(suggest, change) {
+  const v = await smallWindow('site.html', { suggest: suggest || '', change: change ? '1' : '' }, 520, 340);
   return typeof v === 'string' ? v.trim().replace(/\/+$/, '') : null;
 }
 // 인쇄할 프린터는 2대까지 (2대면 포토부스가 비어 있는 쪽으로 번갈아 보내요)
@@ -153,8 +153,21 @@ ipcMain.handle('pb:pickFolder', async () => {
 ipcMain.handle('pb:resetFolder', () => { delete settings.folder; saveSettings(settings); return currentFolder().folder; });
 ipcMain.handle('pb:printers', () => printersOf());
 // 프로그램 정보·자동 실행·업데이트
-ipcMain.handle('pb:appInfo', () => ({ version: app.getVersion(), update: updateState, autoStart: app.isPackaged ? app.getLoginItemSettings().openAtLogin : !!settings.autoStart }));
+ipcMain.handle('pb:appInfo', () => ({ site: settings.site || '', version: app.getVersion(), update: updateState, autoStart: app.isPackaged ? app.getLoginItemSettings().openAtLogin : !!settings.autoStart }));
 ipcMain.handle('pb:setAutoStart', (e, on) => { settings.autoStart = !!on; saveSettings(settings); if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on }); return !!on; });
+// 사이트 주소 바꾸기: 새 주소에서 포토부스를 받아 오면 다시 불러와요. 비우면 프로그램에 들어 있는 포토부스로
+ipcMain.handle('pb:changeSite', async () => {
+  const v = await askSite(settings.site || '', true);
+  if (v === null) return { ok: false, cancel: true };
+  if (v === (settings.site || '')) return { ok: true, same: true };
+  if (v) {
+    const r = await fetchLatest(v);
+    if (r !== 'updated') return { ok: false, error: '그 주소에서 포토부스를 받지 못했어요. 주소와 인터넷을 확인해 주세요' };
+  } else copyBundledIfEmpty(true);
+  settings.site = v; saveSettings(settings);
+  setTimeout(() => { if (win) win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {}); }, 300);
+  return { ok: true, site: v };
+});
 ipcMain.handle('pb:installUpdate', () => { if (autoUpdater && updateState.status === 'ready') { setImmediate(() => autoUpdater.quitAndInstall(true, true)); return true; } return false; });
 ipcMain.handle('pb:printerName', () => printersOf().join(', ')); // 예전 포토부스 페이지용
 ipcMain.handle('pb:pickPrinter', () => choosePrinter(false));

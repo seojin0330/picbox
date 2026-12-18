@@ -11,6 +11,7 @@ contextBridge.exposeInMainWorld('pbNative', {
   print: (page, slot) => ipcRenderer.invoke('pb:print', page, slot),   // 인쇄 창 없이 slot번째 프린터로 인쇄 → {ok,error}
   appInfo: () => ipcRenderer.invoke('pb:appInfo'),                     // {version, update:{status,version}, autoStart}
   setAutoStart: on => ipcRenderer.invoke('pb:setAutoStart', on),       // 컴퓨터를 켜면 자동으로 켜기
+  changeSite: () => ipcRenderer.invoke('pb:changeSite'),             // 사이트 주소 바꾸기 창 → {ok, site} (바뀌면 다시 불러와요)
   installUpdate: () => ipcRenderer.invoke('pb:installUpdate'),         // 받아 둔 새 버전으로 지금 다시 켜기
   onUpdate: cb => ipcRenderer.on('pb:update', (e, s) => cb(s))         // 업데이트 상태가 바뀔 때
 });

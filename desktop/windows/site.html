@@ -18,13 +18,15 @@
 <div class="err" id="err"></div>
 <div class="row"><button id="skip">나중에 (받아 둔 걸로 켜기)</button><button id="ok" class="main">확인</button></div>
 <script>
-  const q=new URLSearchParams(location.search),el=document.getElementById('site');
+  const q=new URLSearchParams(location.search),el=document.getElementById('site'),change=q.get('change')==='1';
+  if(change){document.querySelector('p').innerHTML='켤 때마다 이 주소에서 최신 포토부스를 받아 와요.<br>비워 두고 확인을 누르면 프로그램에 들어 있는 포토부스로 켜요.';document.getElementById('skip').textContent='취소'}
   el.value=q.get('suggest')||'';el.focus();el.select();
   function ok(){const v=el.value.trim().replace(/\/+$/,'');
+    if(change&&!v){small.done('');return}
     if(!/^https?:\/\/[A-Za-z0-9._~:\/-]+$/.test(v)){document.getElementById('err').textContent='주소를 확인해 주세요. https:// 로 시작해야 해요';return}
     small.done(v)}
   document.getElementById('ok').onclick=ok;
   el.addEventListener('keydown',e=>{if(e.key==='Enter')ok()});
-  document.getElementById('skip').onclick=()=>small.done('');
+  document.getElementById('skip').onclick=()=>small.done(change?null:'');
 </script>
 </body></html>
