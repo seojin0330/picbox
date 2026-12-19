@@ -6,7 +6,7 @@
 // - 컴퓨터를 켜면 자동으로 켜기 (설정에서 끄기), 프로그램 자동 업데이트 (켤 때 한 번 확인 → 뒤에서 바뀐 부분만 받기 → 다음에 켤 때 바뀜)
 //
 // 실행 옵션: --windowed (창 모드, 시험용)  --demo (그림 카메라, 업로드 안 함)
-const { app, BrowserWindow, ipcMain, dialog, powerSaveBlocker, session } = require('electron');
+const { app, BrowserWindow, ipcMain, dialog, powerSaveBlocker, session, nativeImage, shell } = require('electron');
 const fs = require('fs'), path = require('path');
 
 const ARGS = process.argv.slice(1);
@@ -46,7 +46,53 @@ function checkUpdates() {
 const userDir = () => app.getPath('userData');
 const appDir = () => path.join(userDir(), 'app');
 const bundledDir = () => path.join(__dirname, 'bundled');
-const ICON = path.join(__dirname, 'build', 'icon.png'); // 창 왼쪽 위·작업 표시줄 아이콘
+const ICON0 = path.join(__dirname, 'build', 'icon.png'); // 창 왼쪽 위·작업 표시줄 아이콘
+// 사이트에 app/icon.png가 있으면 그 아이콘을 써요 (학교마다 자기 아이콘)
+const siteIcon = () => path.join(appDir(), 'icon.png');
+const ICON = () => fs.existsSync(siteIcon()) ? siteIcon() : ICON0;
+// PNG 한 장을 담은 .ico (바로 가기 아이콘은 .ico만 돼요)
+function pngToIco(png) {
+  const h = Buffer.alloc(22);
+  h.writeUInt16LE(0, 0); h.writeUInt16LE(1, 2); h.writeUInt16LE(1, 4);
+  h.writeUInt8(0, 6); h.writeUInt8(0, 7); h.writeUInt8(0, 8); h.writeUInt8(0, 9); // 0 = 256
+  h.writeUInt16LE(1, 10); h.writeUInt16LE(32, 12); h.writeUInt32LE(png.length, 14); h.writeUInt32LE(22, 18);
+  return Buffer.concat([h, png]);
+}
+// 받은 아이콘을 창·작업 표시줄·바탕화면/시작 메뉴 바로 가기에 써요
+function applySiteIcon() {
+  try {
+    const img = nativeImage.createFromPath(ICON());
+    if (img.isEmpty()) return;
+    if (win && !win.isDestroyed()) win.setIcon(img);
+    if (process.platform !== 'win32' || !app.isPackaged || ICON() === ICON0) return;
+    const ico = path.join(appDir(), 'icon.ico');
+    fs.writeFileSync(ico, pngToIco(img.resize({ width: 256, height: 256, quality: 'best' }).toPNG()));
+    const name = app.getName() + '.lnk', exe = process.execPath.toLowerCase();
+    const links = [path.join(app.getPath('desktop'), name),
+      path.join(app.getPath('appData'), 'Microsoft', 'Windows', 'Start Menu', 'Programs', name)];
+    for (const l of links) {
+      if (!fs.existsSync(l)) continue;
+      try {
+        const cur = shell.readShortcutLink(l);
+        if (String(cur.target || '').toLowerCase() !== exe) continue; // 이 프로그램 바로 가기만
+        if (cur.icon === ico) continue;
+        shell.writeShortcutLink(l, 'update', { icon: ico, iconIndex: 0 });
+      } catch (e) {}
+    }
+  } catch (e) {}
+}
+async function fetchIcon(site) {
+  if (!site) return;
+  try {
+    const r = await fetch(site.replace(/\/+$/, '') + '/app/icon.png', { signal: AbortSignal.timeout(15000), cache: 'no-store' });
+    const to = siteIcon();
+    if (r.status === 404) { if (fs.existsSync(to)) fs.unlinkSync(to); return; } // 사이트에서 뺐으면 기본 아이콘으로
+    if (!r.ok) return;
+    const b = Buffer.from(await r.arrayBuffer());
+    if (b.length < 100 || b.readUInt32BE(0) !== 0x89504e47) return; // PNG가 아니면 안 써요
+    fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to + '.new', b); fs.renameSync(to + '.new', to);
+  } catch (e) { /* 인터넷 없음: 전에 받은 걸 씀 */ }
+}
 
 // ---------- 이 컴퓨터에 남는 설정 (사이트 주소, 프린터, 저장 폴더) ----------
 const settingsFile = () => path.join(userDir(), 'desktop-settings.json');
@@ -77,6 +123,7 @@ function copyBundledIfEmpty(force) {
 }
 async function fetchLatest(site) {
   if (!site) return 'no-site';
+  fetchIcon(site).then(applySiteIcon);
   const base = site.replace(/\/+$/, '') + '/app/';
   let ok = 0;
   await Promise.all(FILES.map(async ([f, mark]) => {
@@ -97,7 +144,7 @@ async function fetchLatest(site) {
 function smallWindow(file, query, w = 460, h = 420) {
   return new Promise(resolve => {
     const sw = new BrowserWindow({
-      icon: ICON, width: w, height: h, useContentSize: true, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true,
+      icon: ICON(), width: w, height: h, useContentSize: true, resizable: false, minimizable: false, maximizable: false, alwaysOnTop: true,
       autoHideMenuBar: true, title: '포토부스', backgroundColor: '#18181c',
       parent: win && win.isVisible() ? win : undefined, modal: !!(win && win.isVisible()),
       webPreferences: { preload: path.join(__dirname, 'windows', 'small-preload.js'), contextIsolation: true, nodeIntegration: false }
@@ -198,7 +245,7 @@ async function start() {
   // 컴퓨터를 켜면 자동으로 켜기: 포토부스 설정 → 운영에서 켜요 (처음엔 꺼져 있어요)
   if (app.isPackaged && settings.autoStart !== undefined) app.setLoginItemSettings({ openAtLogin: !!settings.autoStart });
   win = new BrowserWindow({
-    icon: ICON, width: 1280, height: 800, show: false, backgroundColor: '#111114', autoHideMenuBar: true, title: '포토부스',
+    icon: ICON(), width: 1280, height: 800, show: false, backgroundColor: '#111114', autoHideMenuBar: true, title: '포토부스',
     kiosk: !WINDOWED, fullscreen: !WINDOWED,
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, spellcheck: false }
   });

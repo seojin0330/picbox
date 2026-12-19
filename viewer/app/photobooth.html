@@ -735,6 +735,7 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
         <label class="set"><span class="lab">컴퓨터를 켜면 자동으로 켜기<small>행사 태블릿은 켜기만 하면 포토부스가 떠요</small></span><input type="checkbox" id="sAutoStart"></label>
         </div>
         <h3>새 버전</h3>
+        <div class="set"><span class="lab">업데이트<small id="sUpdMsg">새 버전이 올라왔는지 확인해요</small></span><span class="btns"><button id="sUpdChk">업데이트 확인</button><button id="sReload" class="main">지금 설치</button></span></div>
         <label class="set"><span class="lab">새 버전 저절로 받기<small>사이트에 새 버전이 올라오면, 손님이 없을 때(처음 화면에서 3분 동안 아무도 안 누를 때) 저절로 다시 불러와요</small></span><input type="checkbox" id="sAutoReload"></label>
         <h3>끝내기</h3>
         <div class="set"><span class="lab">포토부스 종료<small>못 올린 파일은 다음에 켜면 올라가요</small></span><span class="btns"><button id="quitBtn" class="danger">종료</button></span></div>
@@ -2890,6 +2891,34 @@ function closeSettings(){
 }
 $('closeSettings').onclick=closeSettings;
 // 종료: 저장·업로드할 게 남았는지 알려주고, 창 닫기 (키오스크에서는 이 창이 닫히면 크롬도 꺼져요)
+// 기다리지 않고 지금 사이트를 새로 받아요
+async function reloadNow(){
+  if(busy||printPend){toast('지금 하는 인쇄가 끝나면 눌러 주세요');return}
+  toast('새 버전을 받아요');
+  await sleep(500);
+  if(NATIVE&&NATIVE.reloadLatest){const r=await NATIVE.reloadLatest().catch(()=>null);if(!r||!r.ok){toast(r&&r.error==='no-site'?'프로그램에 사이트 주소가 없어요. 설정 → 운영 → 프로그램에서 넣어 주세요':'새 버전을 받지 못했어요. 인터넷 연결을 확인해 주세요')}}
+  else if(NATIVE){toast('프로그램이 예전 버전이에요. 프로그램을 껐다 켜면 새 버전을 받아요')}
+  else location.reload();
+}
+$('sReload').onclick=reloadNow;
+// 켤 때 받은 사이트와 지금 사이트를 비교해요
+$('sUpdChk').onclick=async()=>{
+  const m=$('sUpdMsg'),b=$('sUpdChk');b.disabled=true;m.textContent='확인하는 중…';
+  try{
+    if(verURLc===null)verURLc=await verURL();
+    if(!verURLc){
+      if(NATIVE){const i=NATIVE.appInfo?await NATIVE.appInfo().catch(()=>({})):{};
+        m.textContent=!NATIVE.reloadLatest?'프로그램이 예전 버전'+(i.version?'('+i.version+')':'')+'이라 여기서 확인할 수 없어요. 프로그램을 껐다 켜면 새 버전을 받아요':'프로그램에 사이트 주소가 없어요. 위 프로그램 칸의 사이트 주소 바꾸기에서 넣어 주세요';
+        verURLc=null;b.disabled=false;return}
+      throw new Error('이 화면은 파일로 열어서 확인할 수 없어요');
+    }
+    const r=await fetch(verURLc+'?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('사이트에 연결하지 못했어요');
+    const t=await r.text();if(!t.includes('</html>'))throw new Error('사이트에 연결하지 못했어요');
+    const sig=verSigOf(t);if(verSig===null)verSig=sig;
+    if(verNew||sig!==verSig){verNew=true;m.textContent='새 버전이 있어요. 지금 설치를 누르면 바로 바뀌어요'}else m.textContent='최신 버전이에요 ('+new Date().toTimeString().slice(0,5)+' 확인)';
+  }catch(e){m.textContent=(e.message||'확인하지 못했어요')+'. 인터넷 연결을 확인해 주세요'}
+  b.disabled=false;
+};
 $('quitBtn').onclick=async()=>{
   const q=await queueCount();
   const msg='포토부스를 끌까요?'+(q?'\n\n아직 못 올린 파일이 '+q+'개 있어요. 꺼도 저장돼 있다가, 다음에 켜고 인터넷이 연결되면 올라가요.':'');
