@@ -258,6 +258,9 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 #qrModal h2{margin:0;font-weight:400;font-size:3.8vh}
 #qrBox{width:min(50vh,80vw);aspect-ratio:1;display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:2.6vh}
 #qrBox img{width:100%;height:100%;image-rendering:pixelated}
+#qrKinds{display:flex;gap:1vw}#qrKinds[hidden]{display:none}
+#qrKinds button{font-size:2.1vh;padding:1.2vh 1.6vw;background:#e6e8ef;color:var(--ink);box-shadow:none}
+#qrKinds button.on{background:var(--ink);color:#fff}
 #qrStatus{color:var(--ink-soft);font-size:2vh;max-width:60vh;word-break:break-all}
 #qrClose{background:var(--booth);color:var(--paper);min-width:20vh}
 .spin{width:6vh;height:6vh;border:.7vh solid #dde0ee;border-top-color:var(--booth);border-radius:50%;animation:spin 1s linear infinite}
@@ -529,9 +532,10 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 </div>
 <div id="qrModal">
   <div class="box">
-    <h2>휴대폰 카메라로 찍어 주세요</h2>
+    <h2 id="qrTitle">휴대폰 카메라로 찍어 주세요</h2>
     <div id="qrBox"></div>
     <div id="qrStatus"></div>
+    <div id="qrKinds" hidden></div>
     <button id="qrClose">닫기</button>
   </div>
 </div>
@@ -681,7 +685,7 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
         <label class="set"><span class="lab">휴대폰 사진 인쇄 버튼<small>손님이 휴대폰에 있는 사진을 QR로 보내서 인쇄해요. 인터넷과 Cloudinary가 필요해요</small></span><input type="checkbox" id="sSendBtn"></label>
         <div class="set"><span class="lab">파일에서 사진 골라 인쇄<small>이 컴퓨터나 USB에 있는 사진을 골라서 프레임에 넣거나 그대로 인쇄해요</small></span><span class="btns"><button id="fileIn" class="main">사진 고르기</button></span></div>
         <input type="file" id="fileInput" accept="image/*" multiple hidden>
-        <div class="set"><span class="lab">미리 보내기 안내판<small id="preSignHint">줄 서 있는 동안 사진을 미리 보내 두는 QR 안내판이에요. 사이트의 send-sign.html을 열어 A4로 인쇄해요</small></span></div>
+        <div class="set"><span class="lab">미리 보내기 안내판<small id="preSignHint">줄 서 있는 동안 사진을 미리 보내 두는 QR 안내판이에요. 사이트의 send-sign.html을 열어 A4로 인쇄해요</small></span><span class="btns"><button type="button" id="sGuestQr">화면에 QR 보여주기</button></span></div>
         <h3>인쇄</h3>
         <label class="set"><span class="lab">촬영 후 자동 인쇄<small>완료를 누르면 바로 인쇄</small></span><input type="checkbox" id="sAutoPrint"></label>
         <label class="set"><span class="lab">인쇄 사진에 QR 넣기<small>손님이 사진 속 QR로 다시 받을 수 있어요</small></span><input type="checkbox" id="sPrintQr"></label>
@@ -2320,6 +2324,7 @@ function uploadSession(s){
 }
 async function showQR(){
   if(!resultBlob||qrBusy)return;
+  $('qrTitle').textContent='휴대폰 카메라로 찍어 주세요';$('qrKinds').hidden=true;
   armReturn();
   const box=$('qrBox'),st=$('qrStatus');
   $('qrModal').classList.add('on');
@@ -2346,8 +2351,25 @@ async function showQR(){
     box.textContent='올리지 못했어요';st.textContent=e.message||String(e);
   }finally{qrBusy=false;armReturn()}
 }
+// 손님용 QR: 안내판에 있는 QR을 화면에서도 보여줘요
+const GUEST_QR=[['send','미리 보내기','send.html','줄 서 있는 동안 사진을 미리 보내 두면, 부스에서 번호로 불러와 인쇄해요']];
+function siteBase(){
+  const u=(cfg.viewerUrl||'').trim();
+  if(/^https?:\/\/\S+$/.test(u))return u.replace(/[?#].*$/,'').replace(/[^/]*$/,'');
+  return /^https?:$/.test(location.protocol)?new URL('../',location.href).href:'';
+}
+function showGuestQR(kind){
+  const base=siteBase();if(!base){toast('설정 → 공유의 사진 받는 사이트 주소를 먼저 넣어 주세요');return}
+  const k=GUEST_QR.find(x=>x[0]===kind)||GUEST_QR[0],url=base+k[2];
+  $('qrTitle').textContent=k[1]+': 휴대폰 카메라로 찍어 주세요';
+  const box=$('qrBox');box.innerHTML='';box.appendChild(qrImg(url));$('qrStatus').textContent=k[3];
+  const ks=$('qrKinds');ks.innerHTML='';ks.hidden=GUEST_QR.length<2;
+  GUEST_QR.forEach(x=>{const b=document.createElement('button');b.textContent=x[1];b.className=x===k?'on':'';b.onclick=()=>showGuestQR(x[0]);ks.appendChild(b)});
+  $('qrModal').classList.add('on');
+}
 function closeQR(){$('qrModal').classList.remove('on');if($('review').classList.contains('active'))armReturn()}
 $('qrBtn').onclick=showQR;
+$('sGuestQr').onclick=()=>{closeSettings();setTimeout(()=>showGuestQR('send'),50)};
 
 // ---------- 이메일로 받기 (Apps Script로 손님용 페이지 링크 발송) ----------
 const KB_ROWS=['1234567890','qwertyuiop','asdfghjkl','zxcvbnm'];
