@@ -382,6 +382,13 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 #mailInput{border-radius:12px}
 /* 알림 */
 #toast{border-radius:999px;font-family:var(--sans);font-weight:700;background:#fff;color:var(--ink);padding:1.4vh 2.6vw;box-shadow:0 1.5vh 4vh rgba(0,0,0,.45)}
+/* 선 아이콘 (이모지 대신) */
+svg.i{flex:0 0 auto;width:1.15em;height:1.15em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;vertical-align:-.18em}
+#controls #frameBtn,#controls #sendBtn,#controls #startBtn{display:flex;align-items:center;justify-content:center;gap:.7vw}
+#controls #startBtn svg.i{stroke-width:2.2}
+#settings .snav svg.i{width:20px;height:20px}
+#controls button:active{transform:translateY(1px)}
+@media (prefers-reduced-motion:reduce){#controls button:active{transform:none}}
 </style>
 <style id="printStyle"></style>
 </head>
@@ -409,9 +416,9 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
   <div id="controls">
     <div class="layouts" id="layoutBtns"></div>
     <div id="frameChip" hidden><span id="frameChipText"></span><button id="frameOff">빼기</button></div>
-    <button id="frameBtn">🎨 프레임 고르기</button>
-    <button id="sendBtn" hidden>📱 휴대폰 사진 인쇄</button>
-    <button id="startBtn">📸 촬영 시작</button>
+    <button id="frameBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>프레임 고르기</button>
+    <button id="sendBtn" hidden><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M12 8v7M9 12l3 3 3-3"/></svg>휴대폰 사진 인쇄</button>
+    <button id="startBtn"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.6-2.2h7.2L17.2 7h2.3A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg>촬영 시작</button>
     <div id="hint">화면을 터치하거나 리모컨 버튼을 누르세요</div>
   </div>
 </section>
@@ -618,11 +625,11 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
     </header>
     <div class="sbody">
       <nav class="snav" role="tablist" aria-label="설정 분류">
-        <button data-sp="shoot" class="on">📷<span>촬영</span></button>
-        <button data-sp="look">🎨<span>화면·프레임</span></button>
-        <button data-sp="print">🖨️<span>인쇄·저장</span></button>
-        <button data-sp="share">📱<span>공유</span></button>
-        <button data-sp="ops">🛠️<span>운영</span></button>
+        <button data-sp="shoot" class="on"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5A1.5 1.5 0 0 1 4.5 7h2.3l1.6-2.2h7.2L17.2 7h2.3A1.5 1.5 0 0 1 21 8.5v9A1.5 1.5 0 0 1 19.5 19h-15A1.5 1.5 0 0 1 3 17.5z"/><circle cx="12" cy="12.8" r="3.6"/></svg><span>촬영</span></button>
+        <button data-sp="look"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg><span>화면·프레임</span></button>
+        <button data-sp="print"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.5h10V9"/><rect x="3" y="9" width="18" height="8" rx="1.5"/><path d="M7 14h10v6.5H7z"/></svg><span>인쇄·저장</span></button>
+        <button data-sp="share"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg><span>공유</span></button>
+        <button data-sp="ops"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 4.2a4.5 4.5 0 0 0-5.6 5.9L3.5 15.5a2 2 0 0 0 2.9 2.9l5.4-5.4a4.5 4.5 0 0 0 5.9-5.6l-2.7 2.7-2.6-.6-.6-2.6z"/></svg><span>운영</span></button>
       </nav>
       <div class="spanes">
       <section class="spane" data-sp="shoot">
@@ -2526,7 +2533,7 @@ function syncPq(){
   const now=Date.now(),lefts=pqU.map(u=>Math.max(0,(u||0)-now)),left=Math.max(...lefts),el=$('pq');
   if(left<=0){el.classList.remove('on');clearInterval(pqTimer);return}
   const sheets=lefts.reduce((a,l)=>a+Math.ceil(l/1000/cfg.printSec),0),sec=Math.ceil(left/1000),m=Math.floor(sec/60),ss=sec%60;
-  el.innerHTML='🖨️ 인쇄 중 · <b>'+sheets+'장</b> 남음 · 약 '+(m?m+'분 ':'')+ss+'초';el.classList.add('on');
+  el.innerHTML='인쇄 중 · <b>'+sheets+'장</b> 남음 · 약 '+(m?m+'분 ':'')+ss+'초';el.classList.add('on');
 }
 
 // ---------- 손님 프레임 (프레임 만들기 사이트에서 받은 코드) ----------
