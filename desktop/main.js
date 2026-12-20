@@ -11,6 +11,9 @@ const fs = require('fs'), path = require('path');
 
 const ARGS = process.argv.slice(1);
 const WINDOWED = ARGS.includes('--windowed'), DEMO = ARGS.includes('--demo');
+// 바로가기에 --open=이름 을 붙이면 켜자마자 그 화면을 열어 달라고 포토부스 페이지에 ?open=이름 으로 알려 줘요
+const openArg = argv => ((argv || []).find(a => /^--open=/.test(a)) || '').slice(7).replace(/[^\w-]/g, '').slice(0, 20);
+const OPEN = openArg(ARGS);
 const FILES = [ // [파일, 제대로 받았는지 확인할 글자]
   ['photobooth.html', '</html>'], ['lib/qrcode.min.js', 'qrcode'], ['lib/jsQR.js', 'jsQR'],
   ['lib/mp4-muxer.min.js', 'Mp4Muxer'], ['config.js', 'PICBOX']
@@ -284,7 +287,8 @@ async function start() {
   const ps = printersOf();
   if (!ps.length || ps.some(n => !names.includes(n))) await choosePrinter(true);
 
-  await win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {});
+  const q = [DEMO ? 'demo' : '', OPEN ? 'open=' + OPEN : ''].filter(Boolean).join('&');
+  await win.loadFile(path.join(appDir(), 'photobooth.html'), q ? { search: q } : {});
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); // 두 손가락 확대 막기
   setTimeout(checkUpdates, 20000); // 포토부스가 다 켜지고 나서 한 번만 확인
 }
@@ -295,5 +299,10 @@ app.whenReady().then(() => {
   blocker = powerSaveBlocker.start('prevent-display-sleep');
   start().catch(err => { dialog.showErrorBox('포토부스', '켜다가 문제가 생겼어요.\n' + (err && err.message || err)); app.quit(); });
 });
-app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
+app.on('second-instance', (e, argv) => {
+  if (!win) return;
+  if (win.isMinimized()) win.restore(); win.focus();
+  const o = openArg(argv); // 켜져 있을 때 바로가기를 또 누르면 그 화면으로
+  if (o) win.webContents.executeJavaScript('window.pbOpenParam&&window.pbOpenParam(' + JSON.stringify(o) + ')').catch(() => {});
+});
 app.on('window-all-closed', () => { if (blocker !== null && powerSaveBlocker.isStarted(blocker)) powerSaveBlocker.stop(blocker); app.quit(); });
