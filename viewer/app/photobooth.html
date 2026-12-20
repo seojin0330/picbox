@@ -217,6 +217,21 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 #ops.alert{background:rgba(150,24,24,.92);border-color:rgba(255,255,255,.2)}
 #ops.alert .bad i{background:#fff;box-shadow:none}
 #ops.hide{opacity:0}
+#ops span[data-sup]{pointer-events:auto;cursor:pointer;padding-block:.5em;margin-block:-.5em}
+/* 용지·잉크 창: 채웠을 때 바로 누르는 곳 */
+#supDlg{position:fixed;inset:0;z-index:40;background:#000000b3;display:flex;align-items:center;justify-content:center;padding:3vh 3vw}
+#supDlg[hidden]{display:none}
+.supBox{background:var(--paper,#F6F7F3);color:var(--ink);border-radius:4px;box-shadow:0 2vh 6vh #000a;width:min(92vw,760px);padding:3vh 2.4vw;display:flex;flex-direction:column;gap:1.6vh}
+.supBox h3{margin:0;font-family:var(--ui);font-weight:400;font-size:3.6vh}
+.supPr{font-family:var(--sans);font-weight:800;font-size:2.2vh;color:var(--ink-soft);margin-top:.6vh}
+.supRow{display:flex;align-items:center;gap:1.4vw;padding:1.4vh 1.4vw;background:#fff;border:1px solid #e1e4ec;border-radius:var(--r-md)}
+.supRow .what{flex:1;font-family:var(--sans);font-size:2.4vh;color:var(--ink-soft)}
+.supRow .what b{font-family:var(--ui);font-weight:400;font-size:4.4vh;color:var(--ink);margin:0 .3vw 0 .8vw}
+.supRow.warn{border-color:#ffc145;background:#fff8e6}.supRow.bad{border-color:#e0573e;background:#fdecea}
+.supRow.bad .what b{color:#c0392b}
+.supBox button{font-family:var(--sans);font-weight:700;font-size:2.6vh;padding:2.2vh 2.4vw;border-radius:var(--r-md);background:var(--accent);color:#fff;border:0;box-shadow:none}
+.supBox #supClose{background:#e6e8ef;color:var(--ink);padding:1.8vh}
+.supNote{margin:0;font-family:var(--sans);font-size:1.9vh;color:var(--ink-soft)}
 #cancelShoot{position:fixed;top:12px;right:12px;width:6.4vh;height:6.4vh;padding:0;border-radius:50%;background:rgba(0,0,0,.28);color:rgba(255,255,255,.45);
   font-size:2.6vh;display:none;align-items:center;justify-content:center;z-index:30;touch-action:none;-webkit-touch-callout:none;transition:background .2s,color .2s}
 #cancelShoot.on{display:flex}
@@ -515,7 +530,13 @@ button:focus-visible{outline:.4vh solid var(--marker);outline-offset:.4vh}
 <div id="flash"></div>
 <div id="toast" role="status"></div>
 <div id="pq" role="status" aria-live="polite"></div>
-<div id="ops" aria-hidden="true"></div>
+<div id="ops"></div>
+<div id="supDlg" hidden role="dialog" aria-modal="true" aria-labelledby="supTitle"><div class="supBox">
+  <h3 id="supTitle">용지·잉크</h3>
+  <div id="supRows"></div>
+  <p class="supNote">새로 채우거나 갈았을 때 눌러 주세요. 인쇄한 장수로 세는 거라 실제와 조금 다를 수 있어요. 모자라도 인쇄는 멈추지 않아요.</p>
+  <button id="supClose">닫기</button>
+</div></div>
 <div id="mailModal" role="dialog" aria-labelledby="mailTitle">
   <div class="box">
     <h2 id="mailTitle">이메일로 받기</h2>
@@ -2468,7 +2489,23 @@ function supplyUse(n,k=0){
   syncOps();syncSupplyUI();
 }
 function supplyFill(which,k=0){const o=supplyLoad(k);if(which==='paper')o.paper=cfg.paperCap;else o.ink=cfg.inkCap;supplySave(o,k);syncOps();syncSupplyUI();toast(prnTag(k)+(which==='paper'?'용지를 '+cfg.paperCap+'장으로 채웠어요':'잉크를 '+cfg.inkCap+'장으로 채웠어요'))}
+const supLv=(v,low)=>v===0?'bad':v<=low?'warn':'';
+// 용지·잉크 창: 왼쪽 위 상태 줄의 용지·잉크를 누르면 열려요 (비밀번호 없이)
+function renderSup(){
+  const box=$('supRows');box.innerHTML='';
+  for(let k=0;k<prnCount;k++){const sp=supplyLoad(k);
+    if(prnCount>1){const h=document.createElement('div');h.className='supPr';h.textContent=(k+1)+'번 프린터';box.appendChild(h)}
+    for(const [w,v,cap,low,lab,btn] of [['paper',sp.paper,cfg.paperCap,3,'용지','용지 채웠어요'],['ink',sp.ink,cfg.inkCap,5,'잉크','잉크 갈았어요']]){
+      const r=document.createElement('div');r.className='supRow '+supLv(v,low);
+      const t=document.createElement('span');t.className='what';t.append(lab);const b=document.createElement('b');b.textContent=v;t.append(b,'/ '+cap+'장'+(v===0?' · 다 썼어요':v<=low?' · 곧 다 써요':''));
+      const bt=document.createElement('button');bt.textContent=btn;bt.onclick=()=>supplyFill(w,k);r.append(t,bt);box.appendChild(r)}}
+}
+function openSup(){renderSup();$('supDlg').hidden=false;$('supClose').focus()}
+$('supClose').onclick=()=>{$('supDlg').hidden=true};
+$('supDlg').onclick=e=>{if(e.target===$('supDlg'))$('supDlg').hidden=true};
+$('ops').onclick=e=>{if(e.target.closest('[data-sup]'))openSup()};
 function syncSupplyUI(){
+  if(!$('supDlg').hidden)renderSup();
   const two=prnCount>1,a=supplyLoad(0),b=two?supplyLoad(1):null;
   if($('supPaper'))$('supPaper').textContent=(two?'1번 '+a.paper+'장 · 2번 '+b.paper+'장':a.paper+'장')+' / '+cfg.paperCap+'장';
   if($('supInk'))$('supInk').textContent=(two?'1번 '+a.ink+'장 · 2번 '+b.ink+'장':a.ink+'장')+' / '+cfg.inkCap+'장';
@@ -2538,11 +2575,11 @@ function syncOps(){
   if(up)items.push(['warn','올리는 중 '+up]);
   if(opsQ)items.push([net?'warn':'bad','못 올린 파일 '+opsQ]);
   for(let k=0;k<prnCount;k++){const sp=supplyLoad(k),t=prnCount>1?(k+1)+'번 ':'';
-    if(sp.paper===0)items.push(['bad',t+'용지 없음']);else if(sp.paper<=3)items.push(['warn',t+'용지 '+sp.paper+'장']);else items.push(['',t+'용지 '+sp.paper+'장']);
-    if(sp.ink===0)items.push(['bad',t+'잉크 없음']);else if(sp.ink<=5)items.push(['warn',t+'잉크 '+sp.ink+'장']);else items.push(['',t+'잉크 '+sp.ink+'장'])}
+    items.push([supLv(sp.paper,3),t+(sp.paper?'용지 '+sp.paper+'장':'용지 없음'),1]);
+    items.push([supLv(sp.ink,5),t+(sp.ink?'잉크 '+sp.ink+'장':'잉크 없음'),1])}
   const mode=cfg.opsMode||'problem',bad=items.some(([c])=>c==='bad');
   const show=mode==='off'?[]:mode==='always'?items:items.filter(([c])=>c);
-  el.innerHTML=show.map(([c,t])=>'<span class="'+c+'"><i></i>'+t+'</span>').join('');
+  el.innerHTML=show.map(([c,t,sup])=>'<span class="'+c+'"'+(sup?' data-sup role="button" title="눌러서 용지·잉크 채우기"':'')+'><i></i>'+t+'</span>').join('');
   // 촬영 중엔 손님 눈에 안 띄게 숨기고, 문제가 있을 땐 진하게
   el.classList.toggle('hide',busy&&!bad);el.classList.toggle('alert',bad);
 }
