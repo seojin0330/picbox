@@ -20,7 +20,9 @@ const DEFAULT_FOLDER_NAME = '포토부스이미지';
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // 시험할 때만: 설정·받은 파일을 다른 폴더에 둬서 진짜 설정을 건드리지 않게
 if (process.env.PB_TEST_USERDATA) app.setPath('userData', process.env.PB_TEST_USERDATA);
-if (!app.requestSingleInstanceLock()) { app.quit(); }
+// 이미 켜져 있으면 두 번째 것은 조용히 끝내요 (켜져 있던 창이 앞으로 나와요)
+const FIRST = app.requestSingleInstanceLock();
+if (!FIRST) app.quit();
 
 let win = null;
 // 자동 업데이트: 설치한 프로그램에서만 (시험 실행·데모에서는 안 함)
@@ -264,7 +266,7 @@ async function start() {
   win.on('closed', () => { win = null; });
 
   await win.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(
-    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#111114;color:#ccc;font:20px Malgun Gothic,sans-serif">최신 포토부스를 받는 중이에요…</body>'));
+    '<body style="margin:0;height:100vh;display:grid;place-items:center;background:#111114;color:#ccc;font:20px Malgun Gothic,sans-serif">최신 포토부스를 받는 중이에요…</body>')).catch(() => {}); // 안내 화면일 뿐이라 못 띄워도 계속
   win.show();
 
   // 사이트 주소: 처음 한 번만 물어봐요 (config.js에 있으면 미리 채워 둠)
@@ -289,6 +291,7 @@ async function start() {
 
 let blocker = null;
 app.whenReady().then(() => {
+  if (!FIRST) return;
   blocker = powerSaveBlocker.start('prevent-display-sleep');
   start().catch(err => { dialog.showErrorBox('포토부스', '켜다가 문제가 생겼어요.\n' + (err && err.message || err)); app.quit(); });
 });
