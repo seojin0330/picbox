@@ -145,6 +145,15 @@ async function fetchLatest(site) {
   return ok ? 'updated' : 'offline';
 }
 
+// 받아 둔 포토부스를 켜요. running = 지금 켜져 있는 것 (새 버전이 왔는지 견줘 봐요)
+let running = '';
+const readPage = () => ['photobooth.html', 'config.js'].map(f => { try { return fs.readFileSync(path.join(appDir(), f), 'utf8'); } catch (e) { return ''; } }).join('\n');
+function openPage(open) {
+  running = readPage();
+  const q = [DEMO ? 'demo' : '', open ? 'open=' + open : ''].filter(Boolean).join('&');
+  return win.loadFile(path.join(appDir(), 'photobooth.html'), q ? { search: q } : {});
+}
+
 // ---------- 작은 창 (사이트 주소 묻기, 프린터 고르기) ----------
 function smallWindow(file, query, w = 460, h = 420) {
   return new Promise(resolve => {
@@ -217,7 +226,7 @@ ipcMain.handle('pb:changeSite', async () => {
     if (r !== 'updated') return { ok: false, error: '그 주소에서 포토부스를 받지 못했어요. 주소와 인터넷을 확인해 주세요' };
   } else copyBundledIfEmpty(true);
   settings.site = v; saveSettings(settings);
-  setTimeout(() => { if (win) win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {}); }, 300);
+  setTimeout(() => { if (win) openPage(); }, 300);
   return { ok: true, site: v };
 });
 // 새 버전 저절로 받기: 사이트에서 최신 포토부스를 다시 받아 와서 다시 불러와요
@@ -225,9 +234,17 @@ ipcMain.handle('pb:reloadLatest', async () => {
   if (!settings.site) return { ok: false, error: 'no-site' };
   const r = await fetchLatest(settings.site);
   if (r !== 'updated') return { ok: false, error: r };
-  setTimeout(() => { if (win) win.loadFile(path.join(appDir(), 'photobooth.html'), DEMO ? { search: 'demo' } : {}); }, 200);
+  setTimeout(() => { if (win) openPage(); }, 200);
   return { ok: true };
 });
+// 새 버전이 있는지 보기: 포토부스는 받아만 두고(fresh = 지금 켜진 것과 달라요), 프로그램도 다시 확인해요
+ipcMain.handle('pb:checkLatest', async () => {
+  if (autoUpdater && ['latest', 'error'].includes(updateState.status)) autoUpdater.checkForUpdates().catch(() => {});
+  const r = await fetchLatest(settings.site);
+  if (r === 'offline') return { ok: false, error: '인터넷과 부스 주소를 확인하세요' };
+  return { ok: true, fresh: r === 'updated' && readPage() !== running };
+});
+ipcMain.handle('pb:reload', () => { setTimeout(() => { if (win) openPage(); }, 300); });
 ipcMain.handle('pb:installUpdate', () => { if (autoUpdater && updateState.status === 'ready') { setImmediate(() => autoUpdater.quitAndInstall(true, true)); return true; } return false; });
 ipcMain.handle('pb:printerName', () => printersOf().join(', ')); // 예전 포토부스 페이지용
 ipcMain.handle('pb:pickPrinter', () => choosePrinter(false));
@@ -246,7 +263,7 @@ ipcMain.handle('pb:print', async (e, page, slot) => {
 // ---------- 메인 창 ----------
 async function start() {
   settings = loadSettings();
-  copyBundledIfEmpty();
+  copyBundledIfEmpty(settings.site === ''); // 사이트를 안 쓰면 늘 프로그램에 들어 있는 것으로. 안 그러면 프로그램을 새로 깔아도 예전 포토부스가 남아요
   // 컴퓨터를 켜면 자동으로 켜기: 포토부스 설정 → 운영에서 켜요 (처음엔 꺼져 있어요)
   if (app.isPackaged && settings.autoStart !== undefined) app.setLoginItemSettings({ openAtLogin: !!settings.autoStart });
   win = new BrowserWindow({
@@ -287,8 +304,7 @@ async function start() {
   const ps = printersOf();
   if (!ps.length || ps.some(n => !names.includes(n))) await choosePrinter(true);
 
-  const q = [DEMO ? 'demo' : '', OPEN ? 'open=' + OPEN : ''].filter(Boolean).join('&');
-  await win.loadFile(path.join(appDir(), 'photobooth.html'), q ? { search: q } : {});
+  await openPage(OPEN);
   win.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {}); // 두 손가락 확대 막기
   setTimeout(checkUpdates, 20000); // 포토부스가 다 켜지고 나서 한 번만 확인
 }

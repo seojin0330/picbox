@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld('pbNative', {
   setAutoStart: on => ipcRenderer.invoke('pb:setAutoStart', on),       // 컴퓨터를 켜면 자동으로 켜기
   changeSite: () => ipcRenderer.invoke('pb:changeSite'),             // 사이트 주소 바꾸기 창 → {ok, site} (바뀌면 다시 불러와요)
   reloadLatest: () => ipcRenderer.invoke('pb:reloadLatest'),         // 사이트에서 최신 포토부스를 다시 받아 와서 다시 불러오기 → {ok}
+  checkLatest: () => ipcRenderer.invoke('pb:checkLatest'),           // 새 포토부스가 있는지 보고 받아 두기 → {ok, fresh}
+  reload: () => ipcRenderer.invoke('pb:reload'),                     // 받아 둔 포토부스로 다시 불러오기
   installUpdate: () => ipcRenderer.invoke('pb:installUpdate'),         // 받아 둔 새 버전으로 지금 다시 켜기
   onUpdate: cb => ipcRenderer.on('pb:update', (e, s) => cb(s))         // 업데이트 상태가 바뀔 때
 });
