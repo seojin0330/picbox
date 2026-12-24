@@ -180,7 +180,7 @@ Netlify, GitHub Pages 같은 다른 정적 호스팅도 `viewer` 폴더만 올�
 - 바탕화면·시작 메뉴 바로 가기가 생기고, 컴퓨터를 켜면 자동으로 켜지게 할 수 있어요.
 - 새 버전이 나오면 바뀐 부분만 받아서 다음에 끌 때 알아서 업데이트돼요.
 
-설치 파일은 [Releases](https://github.com/seojin0330/picbox/releases)에서 받거나 직접 만들 수 있어요. 만드는 방법은 [desktop/README.md](desktop/README.md)에 있어요. 처음 켤 때 사이트 주소를 물어보는데, 설정하기.bat에서 넣은 주소가 미리 채워져 있어요.
+설치 파일은 [Releases](https://github.com/seojin0330/picbox/releases)에서 받거나 직접 만들 수 있어요. 만드는 방법은 [desktop/README.md](desktop/README.md)에 있어요. 처음 켤 때 부스 주소를 물어보는데, 설정하기.bat에서 넣은 주소가 미리 채워져 있어요.
 
 ## 예전 픽박스(1.x)를 쓰고 있었다면
 
@@ -193,7 +193,7 @@ Netlify, GitHub Pages 같은 다른 정적 호스팅도 `viewer` 폴더만 올�
 **예전 것(1.x)은 [legacy 가지](https://github.com/seojin0330/picbox/tree/legacy)에 그대로 있어요.** 예전 설정과 사진도 기기에 남아 있어요.
 
 - **내 사이트를 올려 쓰고 있다면:** 내 저장소를 legacy 가지의 파일로 되돌리면 돼요.
-- **윈도우 프로그램만 쓰고 있다면:** 설정 → 운영 → **부스 주소** → 바꾸기에 `https://raw.githubusercontent.com/seojin0330/picbox/legacy/viewer`를 넣어요. 새것으로 돌아올 때는 주소를 비워요.
+- **윈도우 프로그램만 쓰고 있다면:** 설정 → 운영 → **부스 주소** → 바꾸기에서 **예전 부스(레거시)**를 누르고 확인을 눌러요. 새것으로 돌아올 때는 주소를 비워요.
 
 ## 행사가 끝나면
 
