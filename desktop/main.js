@@ -99,7 +99,7 @@ async function fetchIcon(site) {
   } catch (e) { /* 인터넷 없음: 전에 받은 걸 씀 */ }
 }
 
-// ---------- 이 컴퓨터에 남는 설정 (사이트 주소, 프린터, 저장 폴더) ----------
+// ---------- 이 컴퓨터에 남는 설정 (부스 주소, 더해 둔 링크, 프린터, 저장 폴더) ----------
 const settingsFile = () => path.join(userDir(), 'desktop-settings.json');
 function loadSettings() { try { return JSON.parse(fs.readFileSync(settingsFile(), 'utf8')); } catch (e) { return {}; } }
 function saveSettings(s) { fs.mkdirSync(userDir(), { recursive: true }); fs.writeFileSync(settingsFile(), JSON.stringify(s, null, 2)); }
@@ -154,7 +154,7 @@ function openPage(open) {
   return win.loadFile(path.join(appDir(), 'photobooth.html'), q ? { search: q } : {});
 }
 
-// ---------- 작은 창 (사이트 주소 묻기, 프린터 고르기) ----------
+// ---------- 작은 창 (부스 주소 고르기, 프린터 고르기) ----------
 function smallWindow(file, query, w = 460, h = 420) {
   return new Promise(resolve => {
     const sw = new BrowserWindow({
@@ -170,9 +170,24 @@ function smallWindow(file, query, w = 460, h = 420) {
     sw.loadFile(path.join(__dirname, 'windows', file), { query });
   });
 }
-async function askSite(suggest, change) {
-  const v = await smallWindow('site.html', { suggest: suggest || '', change: change ? '1' : '' }, 520, 340);
-  return typeof v === 'string' ? v.trim().replace(/\/+$/, '') : null;
+// 부스 주소는 기본(빈칸), 예전 부스, 더해 둔 링크 중에서 골라요. 창에서 더한 링크는 고른 부스를 못 받아도 남겨 둬요
+const LEGACY = 'https://raw.githubusercontent.com/seojin0330/picbox/legacy/viewer'; // 픽박스 1.x. 이 가지는 지우면 안 돼요
+const cleanSite = v => { const t = typeof v === 'string' ? v.trim().replace(/\/+$/, '') : ''; return /^https?:\/\/[A-Za-z0-9._~:\/-]+$/.test(t) ? t : ''; };
+function cleanLinks(list, now) {
+  const out = [], put = (name, url) => {
+    if (!url || url === LEGACY || out.some(l => l.url === url)) return;
+    let n = 1; while (out.some(l => l.name === '링크 ' + n)) n++;
+    out.push({ name: String(name || '').trim().slice(0, 20) || '링크 ' + n, url });
+  };
+  for (const l of Array.isArray(list) ? list : []) if (l) put(l.name, cleanSite(l.url));
+  put('', cleanSite(now)); // 목록이 생기기 전에 쓰던 주소
+  return out;
+}
+async function askSite(now, change) {
+  const v = await smallWindow('site.html', { now: now || '', links: JSON.stringify(cleanLinks(settings.links, now)), legacy: LEGACY, change: change ? '1' : '' }, 520, change ? 490 : 380);
+  if (!v || typeof v.site !== 'string') return null;
+  const site = cleanSite(v.site); settings.links = cleanLinks(v.links, site); if (change) saveSettings(settings); // 처음에는 고른 주소와 함께 저장해요
+  return site;
 }
 // 인쇄할 프린터는 2대까지 (2대면 포토부스가 비어 있는 쪽으로 번갈아 보내요)
 const printersOf = () => Array.isArray(settings.printers) ? settings.printers : (settings.printer ? [settings.printer] : []);
@@ -216,7 +231,7 @@ ipcMain.handle('pb:printers', () => printersOf());
 // 프로그램 정보·자동 실행·업데이트
 ipcMain.handle('pb:appInfo', () => ({ site: settings.site || '', version: app.getVersion(), update: updateState, autoStart: app.isPackaged ? app.getLoginItemSettings().openAtLogin : !!settings.autoStart }));
 ipcMain.handle('pb:setAutoStart', (e, on) => { settings.autoStart = !!on; saveSettings(settings); if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: !!on }); return !!on; });
-// 사이트 주소 바꾸기: 새 주소에서 포토부스를 받아 오면 다시 불러와요. 비우면 프로그램에 들어 있는 포토부스로
+// 부스 주소 바꾸기: 고른 주소에서 포토부스를 받아 오면 다시 불러와요. 기본이면 프로그램에 들어 있는 포토부스로
 ipcMain.handle('pb:changeSite', async () => {
   const v = await askSite(settings.site || '', true);
   if (v === null) return { ok: false, cancel: true };
