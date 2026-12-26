@@ -48,8 +48,9 @@ ol b{font-family:"Do Hyeon",sans-serif;font-weight:400}
 <script src="app/lib/qrcode.min.js"></script>
 <script>
 'use strict';
-const url=new URL('send.html',location.href).href;
-document.getElementById('url').textContent=url;
+// 함께 쓰는 사이트에서는 사진을 어디로 보낼지 # 뒤에 적혀 있어요. QR에 그대로 옮겨요
+const url=new URL('send.html'+location.hash,location.href).href;
+document.getElementById('url').textContent=url.split('#')[0];
 try{const q=qrcode(0,'M');q.addData(url);q.make();document.getElementById('qr').innerHTML=q.createSvgTag({cellSize:8,margin:0,scalable:true})}
 catch(e){document.getElementById('qr').innerHTML='<p class="err">QR을 만들지 못했어요. 인터넷에 올린 사이트에서 이 페이지를 열어 주세요.</p>'}
 if(location.protocol==='file:')document.getElementById('tip').innerHTML='<span class="err">컴퓨터 파일로 열었어요.</span> QR이 이 컴퓨터 안의 파일을 가리켜서 휴대폰에서 열리지 않아요. 인터넷에 올린 사이트 주소의 <code>send-sign.html</code>을 열어 인쇄해 주세요.';

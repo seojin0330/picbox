@@ -1,0 +1,35 @@
+# 자기 사이트가 없는 사람들이 함께 쓰는 휴대폰 페이지: https://seojin0330.github.io/picbox/
+# 이미 뽑은 사진의 QR에 이 주소가 찍혀 있어서, 내리거나 주소를 바꾸면 안 돼요 (저장소 이름도요).
+# 휴대폰에서 여는 페이지만 올려요. 포크한 저장소에서는 아무것도 안 해요.
+name: 함께 쓰는 휴대폰 페이지
+on:
+  push:
+    branches: [main]
+    paths: ['viewer/**', '.github/workflows/pages.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.repository == 'seojin0330/picbox'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: 휴대폰 페이지만 모으기
+        run: |
+          mkdir -p _site/app/lib
+          cp viewer/index.html viewer/send.html viewer/send-sign.html _site/
+          cp viewer/app/config.js _site/app/
+          cp viewer/app/lib/qrcode.min.js _site/app/lib/
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+      - id: pages
+        uses: actions/deploy-pages@v5
